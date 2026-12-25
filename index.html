@@ -664,6 +664,18 @@
     #close-btn:hover, #start-comp-btn:hover, #winner-new-session:hover, .bust-btn.primary:hover, #ask-inner #ask-new:hover,
     #pass-form button[type="submit"]:hover { background: #8ff8ff; border-color: #8ff8ff; }
   }
+  /* ── Session and saving status: small, so the target buttons get the room ── */
+  #session-label { font-size: min(calc(13 * var(--s)), calc(2.7 * var(--w))); }
+  #sync-btn { flex: none; min-width: 1.5em; margin-right: auto; padding: 6px 2px; overflow: visible; text-align: center;
+              font-size: min(calc(17 * var(--s)), calc(4.2 * var(--w))); line-height: 1; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .spin { display: inline-block; width: 0.85em; height: 0.85em; vertical-align: -0.08em; border-radius: 50%;
+          border: 2px solid rgba(0,240,255,0.25); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+  .rtw #sync-btn { margin-right: 0; }
+  .rtw .bar-row #next-btn { flex: 1 1 0; font-size: min(calc(28 * var(--s)), calc(7 * var(--w))); font-weight: 700; }
+
   button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .rp-toggles button[aria-pressed="true"] { background: rgba(0,240,255,0.14); }
 
@@ -1621,15 +1633,24 @@ function renderSync() {
   else if (n)                  { text = `↑ ${n} waiting`; cls = syncError ? "warn" : ""; }
   else if (syncError)          { text = "Offline"; cls = "warn"; }
   else                         { text = "✓ Saved"; cls = "good"; }
-  const [short, rest] = n && API_READY && load("pass", "") ? [`↑ ${n}`, " waiting"] : [text, ""];
-  b.replaceChildren(short, Object.assign(document.createElement("span"), { className: "wide", textContent: rest }));
-  b.className = cls;
+  // Icon only: tick, spinner, or a warning with the number waiting. The words are kept for
+  // screen readers and shown when the icon is tapped.
+  const busy = API_READY && load("pass", "") && !syncError && (n || flushing);
+  if (busy && !n) text = "Saving";
+  text = text.replace("✓ ", "");
+  b.replaceChildren(h("span", { className: busy ? "spin" : "", "aria-hidden": "true" }, busy ? "" : cls === "good" ? "✓" : "⚠" + (n || "")),
+    h("span", { className: "sr" }, " " + text));
+  b.title = text; b.className = busy ? "" : cls;
   document.getElementById("session-num").textContent = session.num === null ? "—" : session.num;
 }
 function onSyncClick() {
   if (!API_READY) showToast("Add the Apps Script address to index.html");
   else if (!load("pass", "")) openPassModal("");
-  else { if (syncError) showToast(syncError); flush(); }
+  else {
+    const n = load("queue", []).length;
+    showToast(syncError || (n ? `Saving ${plural(n, "throw")}…` : "All throws saved"));
+    flush();
+  }
 }
 
 function openPassModal(msg) {
