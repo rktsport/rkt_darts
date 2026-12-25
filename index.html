@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#161c21">
 <title>Darts Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:        #1a1a1a;
-    --surface:   #252528;
-    --surface2:  #333338;
-    --accent:    #78b8f2;
-    --accent2:   #aadebb;
-    --warn:      #f2a48c;
-    --text:      #e0e4f0;
-    --text-dim:  #8c939a;
+    --bg:        #161c21;
+    --surface:   #1f272d;
+    --surface2:  #2a343b;
+    --accent:    #00f0ff;
+    --on-accent: #04191c;
+    --accent2:   #00f0ff;
+    --warn:      #ffb454;
+    --text:      #edf4f6;
+    --text-dim:  #97a5ac;
     --radius:    8px;
     --font:      'Roboto Mono', monospace;
   }
@@ -48,7 +50,7 @@
   label { color: var(--text-dim); white-space: nowrap; }
   input[type="text"], select {
     background: var(--surface2);
-    border: 1px solid rgba(120,184,242,0.35);
+    border: 1px solid rgba(0,240,255,0.35);
     border-radius: var(--radius);
     color: var(--text);
     font-family: var(--font);
@@ -63,7 +65,7 @@
 
   #close-btn {
     margin-left: auto;
-    background: #8c2e33;
+    background: #00f0ff;
     color: var(--text);
     border: none;
     border-radius: var(--radius);
@@ -73,7 +75,7 @@
     cursor: pointer;
     transition: background 0.18s;
   }
-  #close-btn:hover { background: #a83840; }
+  #close-btn:hover { background: #8ff8ff; }
 
   /* ── Prompt ── */
   #prompt {
@@ -103,7 +105,7 @@
   }
   .score-card.active-player {
     border-color: var(--accent);
-    background: #1e2a38;
+    background: #0b3238;
   }
   .score-card .player-name {
     font-size: 11px;
@@ -145,7 +147,7 @@
     flex: 1;
     background: var(--surface2);
     color: var(--text);
-    border: 1px solid rgba(120,184,242,0.2);
+    border: 1px solid rgba(0,240,255,0.2);
     border-radius: var(--radius);
     font-family: var(--font);
     font-size: 12px;
@@ -154,11 +156,11 @@
     transition: background 0.18s, border-color 0.18s;
     white-space: nowrap;
   }
-  .comp-btn:hover { background: #3a3a40; border-color: var(--accent); }
-  #no-score-btn { color: var(--warn); border-color: rgba(242,164,140,0.3); }
-  #no-score-btn:hover { background: #3a2828; border-color: var(--warn); }
-  #switch-btn { color: var(--accent2); border-color: rgba(170,222,187,0.3); }
-  #switch-btn:hover { background: #1e302a; border-color: var(--accent2); }
+  .comp-btn:hover { background: #35414a; border-color: var(--accent); }
+  #no-score-btn { color: var(--warn); border-color: rgba(0,240,255,0.3); }
+  #no-score-btn:hover { background: #0b3238; border-color: var(--warn); }
+  #switch-btn { color: var(--accent2); border-color: rgba(0,240,255,0.3); }
+  #switch-btn:hover { background: #0b3238; border-color: var(--accent2); }
 
   /* ── Canvas wrapper ── */
   #board-wrap {
@@ -199,7 +201,7 @@
   #bust-modal.open { display: flex; }
   #bust-modal-inner {
     background: var(--surface);
-    border: 1px solid rgba(232,160,32,0.4);
+    border: 1px solid rgba(0,240,255,0.4);
     border-radius: 14px;
     padding: 28px 22px;
     width: min(360px, 92vw);
@@ -210,7 +212,7 @@
   }
   #bust-modal-inner h3 {
     font-size: 15px;
-    color: #e8a020;
+    color: #ffb454;
     letter-spacing: 0.06em;
   }
   #bust-modal-inner .bust-info {
@@ -222,7 +224,7 @@
     width: 100%;
     background: var(--surface2);
     color: var(--text);
-    border: 1px solid rgba(120,184,242,0.2);
+    border: 1px solid rgba(0,240,255,0.2);
     border-radius: var(--radius);
     font-family: var(--font);
     font-size: 13px;
@@ -231,13 +233,13 @@
     transition: background 0.18s, border-color 0.18s;
     text-align: left;
   }
-  .bust-btn:hover { background: #3a3a40; border-color: var(--accent); }
+  .bust-btn:hover { background: #35414a; border-color: var(--accent); }
   .bust-btn.primary {
-    background: #3a2010;
-    color: #e8a020;
-    border-color: rgba(232,160,32,0.4);
+    background: #00f0ff;
+    color: #ffb454;
+    border-color: rgba(0,240,255,0.4);
   }
-  .bust-btn.primary:hover { background: #4a2a14; border-color: #e8a020; }
+  .bust-btn.primary:hover { background: #8ff8ff; border-color: #ffb454; }
 
   /* ── Competition setup modal ── */
   #comp-modal {
@@ -272,7 +274,7 @@
   .modal-row label { color: var(--text-dim); font-size: 12px; }
   .modal-row input {
     background: var(--surface2);
-    border: 1px solid rgba(120,184,242,0.3);
+    border: 1px solid rgba(0,240,255,0.3);
     border-radius: var(--radius);
     color: var(--text);
     font-family: var(--font);
@@ -284,7 +286,7 @@
   }
   .modal-row input:focus { border-color: var(--accent); }
   #start-comp-btn {
-    background: #1a5c2e;
+    background: #00f0ff;
     color: var(--text);
     border: none;
     border-radius: var(--radius);
@@ -295,7 +297,7 @@
     cursor: pointer;
     transition: background 0.18s;
   }
-  #start-comp-btn:hover { background: #236b38; }
+  #start-comp-btn:hover { background: #8ff8ff; }
   #cancel-comp-btn {
     background: none;
     color: var(--text-dim);
@@ -346,7 +348,7 @@
   }
   .winner-stat-row span:last-child { color: var(--text); font-weight: 600; }
   #winner-new-session {
-    background: #1a5c2e;
+    background: #00f0ff;
     color: var(--text);
     border: none;
     border-radius: var(--radius);
@@ -357,7 +359,7 @@
     cursor: pointer;
     transition: background 0.18s;
   }
-  #winner-new-session:hover { background: #236b38; }
+  #winner-new-session:hover { background: #8ff8ff; }
 
   .comp-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -370,10 +372,10 @@
   #session-label .narrow { display: none; }
   .bar-btn {
     background: var(--surface2); color: var(--text); cursor: pointer; white-space: nowrap;
-    border: 1px solid rgba(120,184,242,0.35); border-radius: var(--radius);
+    border: 1px solid rgba(0,240,255,0.35); border-radius: var(--radius);
     font-family: var(--font); font-size: 13px; padding: 7px 10px;
   }
-  .target-btn { color: #fae040; border-color: rgba(250,224,64,0.45); font-weight: 600; }
+  .target-btn { color: #fae040; border-color: rgba(0,240,255,0.45); font-weight: 600; }
   .bar-row .target-btn, #close-btn { font-weight: 600; white-space: nowrap; margin-left: 0; }
   @media (max-width: 440px) {
     #session-label .wide { display: none; }
@@ -395,7 +397,7 @@
     display: flex; flex-direction: column; justify-content: space-between;
   }
   #averages div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
-  #averages div + div { border-top: 1px solid #3a3a40; padding-top: 5px; }
+  #averages div + div { border-top: 1px solid #35414a; padding-top: 5px; }
   #averages span { color: var(--text-dim); }
   #averages b { line-height: 1.1; }
   #result-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -408,9 +410,9 @@
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     background: var(--box); color: #111; border: 2px solid var(--box); white-space: nowrap;
   }
-  .throw-box:nth-child(1) { --box: #78b8f2; }
-  .throw-box:nth-child(2) { --box: #ffa94d; }
-  .throw-box:nth-child(3) { --box: #d0a5ff; }
+  .throw-box:nth-child(1) { --box: #00f0ff; }
+  .throw-box:nth-child(2) { --box: #edf4f6; }
+  .throw-box:nth-child(3) { --box: #13a3b3; }
   .throw-box span { font-weight: 600; }
   .throw-box b { line-height: 1; }
   .throw-box.empty { background: transparent; color: var(--box); opacity: 0.45; }
@@ -437,7 +439,7 @@
     width: min(380px, 92vw); display: flex; flex-direction: column; gap: 16px;
   }
   #pass-form button[type="submit"] {
-    background: #1a5c2e; color: var(--text); border: none; border-radius: var(--radius);
+    background: #00f0ff; color: var(--text); border: none; border-radius: var(--radius);
     font-family: var(--font); font-size: 14px; font-weight: 600; padding: 11px; cursor: pointer;
   }
   #pass-later {
@@ -463,14 +465,14 @@
   .rp-f { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 4px; color: var(--text-dim); font-size: 12px; }
   .rp-f select, .rp-f input, #rp-session-pick summary {
     width: 100%; min-width: 0; height: 34px; padding: 7px 10px; background: var(--surface2); color: var(--text);
-    border: 1px solid rgba(120,184,242,0.35); border-radius: var(--radius); font-family: var(--font); font-size: 13px;
+    border: 1px solid rgba(0,240,255,0.35); border-radius: var(--radius); font-family: var(--font); font-size: 13px;
     color-scheme: dark;
   }
   #rp-session-pick { position: relative; }
   #rp-session-pick summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rp-pop {
     position: absolute; z-index: 50; top: 38px; left: 0; width: max(100%, 290px); max-width: 90vw; padding: 10px;
-    background: var(--surface2); border: 1px solid #55555c; border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    background: var(--surface2); border: 1px solid #4b5a64; border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.5);
   }
   #rp-session-list { max-height: 260px; overflow-y: auto; margin-top: 8px; }
   .rp-check { display: flex; align-items: center; gap: 8px; padding: 7px 2px; color: var(--text); cursor: pointer; }
@@ -490,7 +492,7 @@
   .rp-canvas { display: block; width: 100%; max-width: 480px; aspect-ratio: 1; margin: 8px auto 0; }
   .rp-toggles { display: flex; gap: 6px; }
   .rp-toggles button {
-    background: none; color: var(--text-dim); border: 1px solid #4a4a51; border-radius: 999px; cursor: pointer;
+    background: none; color: var(--text-dim); border: 1px solid #435059; border-radius: 999px; cursor: pointer;
     font-family: var(--font); font-size: 12px; padding: 6px 11px;
   }
   .rp-toggles button[aria-pressed="true"] { background: var(--surface2); color: var(--text); border-color: var(--accent); }
@@ -498,16 +500,16 @@
   .k-t { color: #fae040; } .k-r { color: #73ebca; }
   .rp-toggles button[aria-pressed="false"] i { opacity: 0.35; }
   .rp-ramp { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: 11px; }
-  .rp-ramp i { width: 70px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #224a74, #78b8f2, #ecf6ff); }
+  .rp-ramp i { width: 70px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #075059, #00f0ff, #e6fdff); }
   .rp-chart { display: flex; gap: 6px; padding-top: 8px; }
   .rp-axis { height: 84px; min-width: 32px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 10px; line-height: 1; color: var(--text-dim); }
   .rp-axis span { transform: translateY(-5px); } .rp-axis span:last-child { transform: translateY(3px); }
   .rp-cols { flex: 1; min-width: 0; max-width: 640px; display: flex; gap: 1px; }
   .rp-col { flex: 1; min-width: 0; background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--font); color: var(--text-dim); }
   .rp-col:disabled { cursor: default; }
-  .rp-plot { height: 84px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #55555c;
-    background: linear-gradient(#3a3a40, #3a3a40) 0 0 / 100% 1px no-repeat, linear-gradient(#3a3a40, #3a3a40) 0 50% / 100% 1px no-repeat; }
-  .rp-plot i { width: 100%; max-width: 24px; background: #4f97d8; border-radius: 4px 4px 0 0; }
+  .rp-plot { height: 84px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #4b5a64;
+    background: linear-gradient(#35414a, #35414a) 0 0 / 100% 1px no-repeat, linear-gradient(#35414a, #35414a) 0 50% / 100% 1px no-repeat; }
+  .rp-plot i { width: 100%; max-width: 24px; background: #00c3d0; border-radius: 4px 4px 0 0; }
   .rp-col:hover:not(:disabled) .rp-plot i, .rp-col.on .rp-plot i { filter: brightness(1.3); }
   .rp-x { display: block; font-size: 10px; padding: 4px 0 2px; }
   .rp-n { display: block; font-size: 9px; line-height: 11px; color: var(--text-dim); opacity: 0.85; }
@@ -523,7 +525,7 @@
   .rp-scroll { overflow: auto; max-height: 440px; margin-top: 8px; }
   #report table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
   #report th { position: sticky; top: 0; background: var(--surface); color: var(--text-dim); font-weight: 600; }
-  #report th, #report td { padding: 8px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid #36363b; }
+  #report th, #report td { padding: 8px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2d383f; }
   #report td { color: var(--text); }
   #report th:first-child, #report td:first-child { text-align: left; padding-left: 0; }
   @media (max-width: 480px) {
@@ -532,23 +534,26 @@
     #report th { white-space: normal; vertical-align: bottom; }
     #report th, #report td { padding: 8px 2px; }
   }
-  #rp-run-tiles { margin-top: 10px; }
-  #rp-run-tiles .rp-tile { background: var(--surface2); }
+  #rp-run-tiles, #rp-run-acc { margin-top: 8px; }
+  #rp-run-tiles { grid-template-columns: repeat(3, 1fr); }
+  #rp-run-acc { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 480px) { #rp-run-tiles .rp-tile { padding: 10px 8px; } #rp-run-tiles .rp-tile span { font-size: 10px; } }
+  #rp-run-tiles .rp-tile, #rp-run-acc .rp-tile { background: var(--surface2); }
   #rp-worm svg { display: block; font-family: var(--font); }
   #rp-worm-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text); margin: 6px 0 2px; }
   #rp-worm-key i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
   #rp-run-table tbody tr { cursor: pointer; }
   #rp-run-table tr.on td { background: var(--surface2); font-weight: 700; }
-  #report #rp-run-table :is(th, td):nth-child(2), #report #rp-run-table :is(th, td):nth-child(4) { text-align: left; padding-left: 12px; }
+  #report #rp-run-table :is(th, td):nth-child(2), #report #rp-run-table :is(th, td):nth-child(3) { text-align: left; padding-left: 8px; }
   .rp-hit { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 12px; }
   .rp-hit-k { width: 34px; text-align: right; }
   .rp-hit-bar { flex: 1; min-width: 0; }
-  .rp-hit-bar i { display: block; height: 12px; min-width: 2px; background: #5d6470; border-radius: 0 4px 4px 0; }
-  .rp-hit.same i { background: #4f97d8; }
+  .rp-hit-bar i { display: block; height: 12px; min-width: 2px; background: #566570; border-radius: 0 4px 4px 0; }
+  .rp-hit.same i { background: #00c3d0; }
   .rp-hit-bar small { display: block; color: var(--text-dim); font-size: 10px; margin-top: 3px; }
   .rp-hit-n { width: 78px; text-align: right; }
   #rp-tip { display: none; position: fixed; z-index: 260; max-width: 90vw; padding: 7px 10px; pointer-events: none;
-    background: #0f0f11; color: var(--text); border: 1px solid #55555c; border-radius: 6px; font-size: 12px; }
+    background: #070a0c; color: var(--text); border: 1px solid #4b5a64; border-radius: 6px; font-size: 12px; }
 
   /* ── Fill the height the board leaves free ──
      --s is one "design pixel": the spare height divided by the design height of the panels.
@@ -606,7 +611,7 @@
                   align-items: center; justify-content: center; gap: 3px; }
   #finish-route button {
     flex: 1 1 0; min-height: 0; max-height: calc(48 * var(--s)); width: 100%; padding: 0; cursor: pointer;
-    background: var(--surface2); border: 1px solid rgba(170,222,187,0.35); border-radius: 6px;
+    background: var(--surface2); border: 1px solid rgba(0,240,255,0.35); border-radius: 6px;
     font-family: var(--font); font-weight: 700;
   }
   #finish-route button[aria-pressed="true"] { border-color: #fae040; color: #fae040; }
@@ -623,16 +628,44 @@
   #ask-inner h2 { font-size: 17px; color: var(--accent); letter-spacing: 0.04em; }
   #ask-inner p { font-size: 13px; line-height: 1.6; }
   #ask-inner button { border: none; border-radius: var(--radius); font-family: var(--font); font-size: 14px; padding: 12px; cursor: pointer; color: var(--text); }
-  #ask-new { background: #1a5c2e; font-weight: 600; }
+  #ask-new { background: #00f0ff; font-weight: 600; }
   #ask-keep { background: var(--surface2); }
   #averages { container: averages / size; }
   #averages span { font-size: min(calc(13 * var(--s)), calc(2.9 * var(--w))); }
   #averages b { font-size: min(calc(21 * var(--s)), calc(4.7 * var(--w))); }
   #averages div + div { padding-top: calc(3 * var(--s)); }
-  @container averages (max-aspect-ratio: 3/5) {   /* tall and narrow: label above a bigger value */
-    #averages div { flex-direction: column; align-items: flex-start; gap: 2px; }
-    #averages b { font-size: min(calc(20 * var(--s)), calc(7 * var(--w))); }
+  body:not(.rtw) #acc-num-row { display: none; }
+  .rtw #averages b { font-size: min(calc(17 * var(--s)), calc(4.5 * var(--w))); }   /* five rows, not four */
+  .rtw #averages span { font-size: min(calc(12 * var(--s)), calc(2.9 * var(--w))); }
+  .rtw #averages div + div { padding-top: calc(2 * var(--s)); }
+  /* tall and narrow: label above a bigger value */
+  @container averages (max-aspect-ratio: 3/5) {
+    body:not(.rtw) #averages div { flex-direction: column; align-items: flex-start; gap: 2px; }
+    body:not(.rtw) #averages b { font-size: min(calc(20 * var(--s)), calc(7 * var(--w))); }
   }
+  @container averages (max-aspect-ratio: 1/2) {
+    .rtw #averages div { flex-direction: column; align-items: flex-start; gap: 1px; }
+    .rtw #averages b { font-size: calc(5.4 * var(--w)); }
+  }
+
+  /* ── Buttons: outlined for in-game choices, filled for the main action ── */
+  .bar-btn, .bar-row .target-btn, .comp-btn, #no-score-btn, #switch-btn, .bust-btn, #ask-inner #ask-keep,
+  #finish-route button:not([aria-pressed="true"]) {
+    background: transparent; color: var(--accent); border: 1.5px solid var(--accent);
+  }
+  #close-btn, #start-comp-btn, #winner-new-session, .bust-btn.primary, #ask-inner #ask-new,
+  #pass-form button[type="submit"], #finish-route button[aria-pressed="true"] {
+    background: var(--accent); color: var(--on-accent); border: 1.5px solid var(--accent); font-weight: 700;
+  }
+  @media (hover: hover) {
+    .bar-btn:hover, .bar-row .target-btn:hover, .comp-btn:hover:not(:disabled), #no-score-btn:hover:not(:disabled),
+    #switch-btn:hover, .bust-btn:not(.primary):hover, #ask-inner #ask-keep:hover,
+    #finish-route button:not([aria-pressed="true"]):hover { background: rgba(0,240,255,0.14); border-color: var(--accent); }
+    #close-btn:hover, #start-comp-btn:hover, #winner-new-session:hover, .bust-btn.primary:hover, #ask-inner #ask-new:hover,
+    #pass-form button[type="submit"]:hover { background: #8ff8ff; border-color: #8ff8ff; }
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .rp-toggles button[aria-pressed="true"] { background: rgba(0,240,255,0.14); }
 
   /* ── Toast ── */
   #toast {
@@ -708,7 +741,8 @@
   <div id="averages">
     <div><span>Points</span><b id="avg-points">–</b></div>
     <div><span>Visit</span><b id="avg-visit">–</b></div>
-    <div><span>Accuracy</span><b id="avg-acc">–</b></div>
+    <div id="acc-num-row"><span>Acc 1–20</span><b id="avg-acc-num">–</b></div>
+    <div><span id="acc-label">Accuracy</span><b id="avg-acc">–</b></div>
     <div><span>Miss</span><b id="avg-miss">–</b></div>
   </div>
   <div id="finish"><span id="finish-who"></span><div id="finish-route"></div></div>
@@ -862,14 +896,15 @@
     </section>
     <section class="rp-card" id="rp-runs-card">
       <h2>Round the world runs</h2>
-      <p class="rp-note">A run is 1 to 20 in order, then the socket, then the bull. Darts are counted from the first one aimed at 1.</p>
+      <p class="rp-note">A run is 1 to 20 in order, then the socket and bull if you go on to them. Darts are counted from the first one aimed at 1.</p>
+      <div class="rp-tiles" id="rp-run-acc"></div>
       <p class="rp-note" id="rp-runs-none">No runs found in these RTW throws.</p>
       <div id="rp-runs-body">
         <div class="rp-tiles" id="rp-run-tiles"></div>
         <h3>Progress, dart by dart</h3>
         <div id="rp-worm"></div>
         <div id="rp-worm-key"></div>
-        <p class="rp-note">A filled dot is a completed run, a hollow dot an unfinished one. Tap a run in the table to highlight it.</p>
+        <p class="rp-note">A filled dot is a run that finished 20, a hollow dot one that didn't. Tap a run in the table to highlight it.</p>
         <div class="rp-scroll"><table id="rp-run-table"></table></div>
       </div>
     </section>
@@ -991,6 +1026,7 @@ function newGame(mode) {
     shots: 0, hits: 0, points: 0, doubles: 0, triples: 0, misses: 0, bulls: 0, socks: 0,
     cmShots: 0, xCm: 0, yCm: 0, missCm: 0,
     set: { throws: [], closed: false },   // the three boxes at the bottom
+    numShots: 0, numHits: 0,              // throws aimed at 1-20, leaving out socket and bull
     rtw: {}, runs: {}, runDone: null,     // round the world, by player name: next target, run so far
     comp: null, last: null, bust: null, winner: null,
     prompt: "Tap board: set Target", resultText: "—", resultClass: "", statsText: "",
@@ -1019,6 +1055,8 @@ function runStep(run, tSeg, tMod, rSeg, rMod) {
   if (aimed && (run.stage === RUN_STAGES ? rMod === "+" : isHit(tSeg, tMod, rSeg, rMod))) run.stage++;
   return run.stage > RUN_STAGES;
 }
+// Going back to 1 once 20 is done starts another run, even without the socket and bull.
+const runRestarts = (run, tSeg, tMod) => run.stage > 20 && tSeg === 1 && !isBull(tMod) && tMod !== "M";
 const stageName = n => n === 21 ? "socket" : n === 22 ? "bull" : String(n);
 
 // The shortcut button: one on from the number last aimed at and hit, then "25" and "BULL".
@@ -1103,8 +1141,11 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
   else if (mod === "M") g.misses++;
   const hit = isHit(t.seg, t.mod, seg, mod);
   if (hit) g.hits++;
+  if (!isBull(t.mod) && t.mod !== "M") { g.numShots++; if (hit) g.numHits++; }
   if (g.mode === "RTW") {
-    const key = playerKey(name), next = g.rtw[key], run = g.runs[key] || (g.runs[key] = newRun());
+    const key = playerKey(name), next = g.rtw[key];
+    if (!g.runs[key] || runRestarts(g.runs[key], t.seg, t.mod)) g.runs[key] = newRun();
+    const run = g.runs[key];
     const gotBull = isBull(t.mod) && next === "BULL" && mod === "+";
     if (hit && !isBull(t.mod)) g.rtw[key] = t.seg === 20 ? "25" : t.seg + 1;
     else if (hit && next === "25") g.rtw[key] = "BULL";
@@ -1294,7 +1335,7 @@ function drawTargetHighlight(cx, cy, r) {
     ctx.fillStyle = "rgba(255,221,0,0.8)"; ctx.fill();
   } else {
     const [inner, outer, alpha] = t.mod === "T" ? [C.TRIPLE_INNER, C.TRIPLE_OUTER, 0.85]
-      : t.mod === "D" ? [C.DOUBLE_INNER, C.DOUBLE_OUTER, 0.85] : [C.BULL_OUTER, C.DOUBLE_OUTER, 0.55];
+      : t.mod === "D" ? [C.DOUBLE_INNER, C.DOUBLE_OUTER, 0.85] : [C.BULL_OUTER, C.DOUBLE_OUTER, 0.65];
     drawAnnularSegment(cx, cy, r * inner, r * outer, a0, a1, `rgba(255,221,0,${alpha})`);
   }
   ctx.strokeStyle = "#ffe95c"; ctx.lineWidth = 2; ctx.stroke();
@@ -1313,9 +1354,9 @@ function drawBoard(hoverPos) {
     const aCentre = -i * 18;
     const a0 = aCentre - 9, a1 = aCentre + 9;
     const even = i % 2 === 0;
-    drawAnnularSegment(cx, cy, r * C.BULL_OUTER,   r * C.DOUBLE_INNER, a0, a1, even ? COL.segLight : COL.segDark);
-    drawAnnularSegment(cx, cy, r * C.DOUBLE_INNER, r * C.DOUBLE_OUTER, a0, a1, even ? COL.dblA     : COL.dblB);
-    drawAnnularSegment(cx, cy, r * C.TRIPLE_INNER, r * C.TRIPLE_OUTER, a0, a1, even ? COL.trpA     : COL.trpB);
+    drawAnnularSegment(cx, cy, r * C.BULL_OUTER,   r * C.DOUBLE_INNER, a0, a1, even ? COL.segDark : COL.segLight);
+    drawAnnularSegment(cx, cy, r * C.DOUBLE_INNER, r * C.DOUBLE_OUTER, a0, a1, even ? COL.dblB     : COL.dblA);
+    drawAnnularSegment(cx, cy, r * C.TRIPLE_INNER, r * C.TRIPLE_OUTER, a0, a1, even ? COL.trpB     : COL.trpA);
   }
 
   ctx.beginPath(); ctx.arc(cx, cy, r * C.BULL_OUTER, 0, Math.PI*2);
@@ -1622,6 +1663,10 @@ function render() {
   const perDart = game.shots ? game.points / game.shots : null;
   document.getElementById("avg-points").textContent = perDart === null ? "–" : perDart.toFixed(1);
   document.getElementById("avg-visit").textContent  = perDart === null ? "–" : (perDart * 3).toFixed(1);
+  const rtw = game.mode === "RTW";
+  document.body.classList.toggle("rtw", rtw);
+  document.getElementById("acc-label").textContent = rtw ? "Acc all" : "Accuracy";
+  document.getElementById("avg-acc-num").textContent = game.numShots ? Math.round(game.numHits / game.numShots * 100) + "%" : "–";
   document.getElementById("avg-acc").textContent    = game.shots ? Math.round(game.hits / game.shots * 100) + "%" : "–";
   document.getElementById("avg-miss").textContent   = game.cmShots ? (game.missCm / game.cmShots).toFixed(1) + "cm" : "–";
   document.getElementById("comp-bar").classList.toggle("active", comp);
@@ -1919,10 +1964,12 @@ function findRuns(list) {
   groupBy(list.filter(t => t.mode === "RTW"), t => t.session + "|" + t.player).forEach(ts => {
     let run = newRun(), steps = [0];
     const keep = done => {
-      if (steps[steps.length - 1]) runs.push({ session: ts[0].session, player: ts[0].player, steps, done, darts: run.darts });
+      if (steps[steps.length - 1]) runs.push({ session: ts[0].session, player: ts[0].player, steps, done, darts: run.darts,
+        to20: steps.findIndex(n => n >= 20) });   // darts taken to finish 20, or -1
       run = newRun(); steps = [0];
     };
     ts.forEach(({ t, h }) => {
+      if (runRestarts(run, t.seg, t.mod)) keep(false);
       const before = run.darts, done = runStep(run, t.seg, t.mod, h.seg, h.mod);
       if (run.darts > before) steps.push(run.stage - 1);
       if (done) keep(true);
@@ -2168,22 +2215,27 @@ function renderRuns() {
   $("rp-runs-card").hidden = !view.some(t => t.mode === "RTW");
   $("rp-runs-none").hidden = !!runs.length;
   $("rp-runs-body").hidden = !runs.length;
+  const rtw = view.filter(t => t.mode === "RTW");
+  $("rp-run-acc").replaceChildren(...[["Accuracy, 1 to 20", summarise(rtw.filter(t => t.t.key !== "Bull" && t.t.key !== "Miss"))],
+    ["Accuracy, all targets", summarise(rtw)]].map(([k, s]) => h("div", { className: "rp-tile" }, h("span", {}, k), h("b", {}, fmt.pct(s.accuracy)))));
   if (!runs.length) return;
-  const done = runs.filter(r => r.done), darts = done.map(r => r.darts);
-  $("rp-run-tiles").replaceChildren(...[["Completed runs", String(done.length)],
-    ["Fewest darts", done.length ? String(Math.min(...darts)) : "–"],
-    ["Avg darts to complete", done.length ? (darts.reduce((a, b) => a + b, 0) / done.length).toFixed(1) : "–"],
-    ["Unfinished runs", String(runs.length - done.length)]]
+  const stats = a => [String(a.length), a.length ? String(Math.min(...a)) : "–", a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : "–"];
+  const s20 = stats(runs.filter(r => r.to20 > 0).map(r => r.to20)), sBull = stats(runs.filter(r => r.done).map(r => r.darts));
+  $("rp-run-tiles").replaceChildren(...[["Runs finishing 20", s20[0]], ["Fewest darts to 20", s20[1]], ["Avg darts to 20", s20[2]],
+    ["Runs finishing bull", sBull[0]], ["Fewest darts to bull", sBull[1]], ["Avg darts to bull", sBull[2]]]
     .map(([k, v]) => h("div", { className: "rp-tile" }, h("span", {}, k), h("b", {}, v))));
   const rows = [...runs].reverse();
-  fillTable($("rp-run-table"), ["Run", "Player", "Darts", "Result"], rows.map(r =>
-    [r.session, names[r.player], r.darts, r.done ? "Complete" : `Hit up to ${stageName(r.steps[r.steps.length - 1])}`]));
+  fillTable($("rp-run-table"), ["Run", "Player", "Result", "To 20", "Darts"], rows.map(r =>
+    {
+    const got = r.steps[r.steps.length - 1];
+    return [r.session, names[r.player], r.done ? "Complete" : (got >= 20 ? "Finished " : "Up to ") + stageName(got), r.to20 > 0 ? r.to20 : "–", r.darts];
+  }));
   $("rp-run-table").querySelectorAll("tbody tr").forEach((tr, i) => {
     tr.onclick = () => { pickedRun = pickedRun === rows[i] ? null : rows[i]; drawWorm();
       $("rp-run-table").querySelectorAll("tbody tr").forEach((x, j) => x.classList.toggle("on", rows[j] === pickedRun)); };
   });
 }
-const WORM = { best: "#73ebca", latest: "#ffa94d", other: "#78b8f2", picked: "#ffffff" };
+const WORM = { best: "#00f0ff", latest: "#ffb454", other: "#8fa3ad", picked: "#ffffff" };
 function drawWorm() {
   const box = $("rp-worm"), W = box.clientWidth, H = Math.round(Math.min(380, Math.max(260, W * 0.6)));
   if (!W || !runs.length) return;
@@ -2199,13 +2251,15 @@ function drawWorm() {
   const X = d => pad.l + d / maxX * (W - pad.l - pad.r), Y = n => H - pad.b - n / RUN_STAGES * (H - pad.t - pad.b);
   const svg = el("svg", { width: W, height: H, role: "img", "aria-label": "Progress round the board, dart by dart, for each run" });
   [[0, "0"], [5, "5"], [10, "10"], [15, "15"], [20, "20"], [22, "Bull"]].forEach(([n, text]) => {
-    svg.append(el("line", { x1: pad.l, x2: W - pad.r, y1: Y(n), y2: Y(n), stroke: n ? "#3a3a40" : "#55555c" }),
-      el("text", { x: pad.l - 7, y: Y(n) + (n === 20 ? 6 : n === 22 ? 1 : 4), "text-anchor": "end", fill: "#8c939a", "font-size": 10 }, text));
+    svg.append(el("line", { x1: pad.l, x2: W - pad.r, y1: Y(n), y2: Y(n), stroke: n && n !== 20 ? "#35414a" : "#6b7d88" }),
+      el("text", { x: pad.l - 7, y: Y(n) + (n === 20 ? 6 : n === 22 ? 1 : 4), "text-anchor": "end", fill: "#97a5ac", "font-size": 10 }, text));
   });
-  for (let d = 0; d <= maxX; d += step) svg.append(el("text", { x: X(d), y: H - pad.b + 16, "text-anchor": "middle", fill: "#8c939a", "font-size": 10 }, d));
-  svg.append(el("text", { x: (pad.l + W - pad.r) / 2, y: H - 4, "text-anchor": "middle", fill: "#8c939a", "font-size": 11 }, "Darts thrown"));
+  for (let d = 0; d <= maxX; d += step) svg.append(el("text", { x: X(d), y: H - pad.b + 16, "text-anchor": "middle", fill: "#97a5ac", "font-size": 10 }, d));
+  svg.append(el("text", { x: (pad.l + W - pad.r) / 2, y: H - 4, "text-anchor": "middle", fill: "#97a5ac", "font-size": 11 }, "Darts thrown"));
 
-  const done = runs.filter(r => r.done), best = done.length ? done.reduce((a, r) => r.darts < a.darts ? r : a) : null;
+  const done = runs.filter(r => r.done), to20 = runs.filter(r => r.to20 > 0);
+  const best = done.length ? done.reduce((a, r) => r.darts < a.darts ? r : a)
+    : to20.length ? to20.reduce((a, r) => r.to20 < a.to20 ? r : a) : null;
   const latest = runs[runs.length - 1];
   const kind = r => r === pickedRun ? "picked" : r === best ? "best" : r === latest ? "latest" : "other";
   const order = ["other", "latest", "best", "picked"];
@@ -2214,7 +2268,7 @@ function drawWorm() {
     const g = el("g", { opacity: faded ? 0.45 : 1 });
     g.append(el("polyline", { points: r.steps.map((v, d) => `${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), fill: "none",
       stroke: WORM[k], "stroke-width": k === "other" ? 1.5 : 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }),
-      el("circle", { cx: X(n), cy: Y(r.steps[n]), r: 4, fill: r.done ? WORM[k] : "#252528", stroke: WORM[k], "stroke-width": 2 }));
+      el("circle", { cx: X(n), cy: Y(r.steps[n]), r: 4, fill: r.to20 > 0 ? WORM[k] : "#1f272d", stroke: WORM[k], "stroke-width": 2 }));
     svg.append(g);
   });
   const find = e => {
@@ -2230,7 +2284,7 @@ function drawWorm() {
   };
   svg.onpointerleave = hideTip;
   box.replaceChildren(svg);
-  const key = [["best", best && "Fewest darts"], ["latest", latest !== best && "Latest"],
+  const key = [["best", best && (best.done ? "Fewest darts to bull" : "Fewest darts to 20")], ["latest", latest !== best && "Latest"],
     ["other", runs.some(r => kind(r) === "other") && "Other runs"], ["picked", pickedRun && "Selected"]].filter(x => x[1]);
   $("rp-worm-key").replaceChildren(...key.map(([k, text]) =>
     h("span", {}, h("i", { style: { background: WORM[k] } }), text)));
@@ -2283,7 +2337,7 @@ function boardBase(cv, area = FULL_VIEW) {
     g.fillStyle = col; g.fill();
   };
   for (let i = 0; i < 20; i++) {                // quiet greys so the throws stand out
-    ring(C.BULL_OUTER, 1, i, i % 2 ? "#1d1d20" : "#303036");
+    ring(C.BULL_OUTER, 1, i, i % 2 ? "#303036" : "#1d1d20");
     ring(C.TRIPLE_INNER, C.TRIPLE_OUTER, i, i % 2 ? "#3a3a41" : "#46464e");
     ring(C.DOUBLE_INNER, 1, i, i % 2 ? "#3a3a41" : "#46464e");
   }
@@ -2347,7 +2401,7 @@ function drawThrows(cv, list, show, shift, area) {
   cv.onpointerleave = hideTip;
 }
 
-const HEAT = [[34, 74, 116], [120, 184, 242], [236, 246, 255]];   // one hue, dark to light
+const HEAT = [[7, 80, 89], [0, 240, 255], [230, 253, 255]];   // one hue, dark to light
 function heatColour(t) {
   return rampColour(HEAT, t);
 }
