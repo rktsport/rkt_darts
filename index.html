@@ -417,7 +417,7 @@
 
   /* ── Fullscreen: size the board to the space left over ── */
   .fs { --board: min(96vw, max(260px, calc(100dvh - 290px))); }
-  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 447px))); }
+  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 462px))); }
 
   /* ── Saving status ── */
   #sync-btn {
@@ -547,7 +547,10 @@
      --w is 1% of the panel width, used to stop text outgrowing its box sideways. */
   body { --w: calc(min(560px, 100vw - 20px) / 100);
          --s: clamp(0.85px, calc((100dvh - var(--board) - 74px) / 216), 2.2px); }
-  body.comp { --s: clamp(0.85px, calc((100dvh - var(--board) - 107px) / 340), 2.2px); }
+  /* Competition has more to show: on a short screen the board gives up some width to fit it all */
+  body.comp { --board: min(560px, 96vw, max(300px, calc(100dvh - 370px)));
+              --s: clamp(0.75px, calc((100dvh - var(--board) - 92px) / 370), 2.2px); }
+  body.comp #prompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.report, body.report.comp { --s: 1px; }
 
   .bar-row input[type="text"], .bar-row select, #fs-btn { height: calc(38 * var(--s)); padding-top: 0; padding-bottom: 0; }
@@ -563,16 +566,39 @@
   }
 
   #prompt { align-self: center; }
-  .score-card { height: calc(90 * var(--s)); padding: 0 14px; display: flex; flex-direction: column; justify-content: center; }
+  .score-card { height: calc(120 * var(--s)); min-width: 0; padding: 0 8px; display: flex; flex-direction: column; justify-content: center; }
   .score-card .player-name { font-size: min(calc(11 * var(--s)), calc(3.6 * var(--w))); }
   .score-card .player-score { font-size: min(calc(32 * var(--s)), calc(14 * var(--w))); }
-  .score-card .dart-pips { height: calc(8 * var(--s)); }
+  .score-card .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 0; }
+  .avgs { display: grid; grid-template-columns: 1fr 1fr; margin-top: calc(2 * var(--s)); line-height: 1.25;
+          font-size: min(calc(14 * var(--s)), calc(3.6 * var(--w))); }
+  .avgs.team { grid-template-columns: minmax(0, 1.5fr) 1fr 1fr; column-gap: 4px; }
+  .avgs .k { font-size: 0.75em; color: var(--text-dim); }
+  .avgs .v { font-weight: 600; }
+  .avgs.team .v, .avgs.team .k { text-align: right; }
+  .avgs .who { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+  .avgs .on { color: var(--accent); }
+  .score-card .dart-pips { height: calc(8 * var(--s)); margin-top: calc(4 * var(--s)); }
   .dart-pips .pip { width: calc(8 * var(--s)); height: calc(8 * var(--s)); }
   .comp-btn { height: calc(34 * var(--s)); padding: 0 6px; font-size: min(calc(12 * var(--s)), calc(4 * var(--w))); }
 
   #throw-boxes { height: calc(136 * var(--s)); grid-template-columns: 1fr 1fr 1fr 1.55fr; }
   .throw-box span { font-size: min(calc(14 * var(--s)), calc(2.85 * var(--w))); min-height: 1.3em; }
   .throw-box b { font-size: min(calc(36 * var(--s)), calc(7.3 * var(--w))); }
+  #finish { display: none; }
+  .comp #averages { display: none; }
+  .comp #finish {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0;
+    background: var(--surface); border-radius: 10px; padding: calc(7 * var(--s)) 6px; white-space: nowrap;
+  }
+  #finish-who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim);
+                font-size: min(calc(13 * var(--s)), calc(2.9 * var(--w))); }
+  #finish-route { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
+  #finish-route b { color: var(--accent2); line-height: 1.1; font-size: min(calc(27 * var(--s)), calc(7 * var(--w))); }
+  #finish-route span { color: var(--text-dim); font-size: min(calc(14 * var(--s)), calc(3.4 * var(--w))); }
+  .modal-row select { width: 100%; padding: 9px 12px; font-size: 14px; }
+  .modal-row[hidden] { display: none; }
+  #comp-modal-inner { max-height: 96dvh; overflow-y: auto; }
   #averages { container: averages / size; }
   #averages span { font-size: min(calc(13 * var(--s)), calc(2.9 * var(--w))); }
   #averages b { font-size: min(calc(21 * var(--s)), calc(4.7 * var(--w))); }
@@ -630,23 +656,8 @@
   </div>
 </div>
 
-<!-- ── Competition scoreboard ── -->
-<div id="comp-bar">
-  <div class="score-card active-player" id="score-card-0">
-    <div class="player-name" id="player-name-0">Player 1</div>
-    <div class="player-score" id="player-score-0">501</div>
-    <div class="dart-pips" id="pips-0">
-      <div class="pip"></div><div class="pip"></div><div class="pip"></div>
-    </div>
-  </div>
-  <div class="score-card" id="score-card-1">
-    <div class="player-name" id="player-name-1">Player 2</div>
-    <div class="player-score" id="player-score-1">501</div>
-    <div class="dart-pips" id="pips-1">
-      <div class="pip"></div><div class="pip"></div><div class="pip"></div>
-    </div>
-  </div>
-</div>
+<!-- ── Competition scoreboard (filled in by renderScores) ── -->
+<div id="comp-bar"></div>
 
 <!-- ── Competition action buttons ── -->
 <div id="comp-actions">
@@ -674,6 +685,7 @@
     <div><span>Accuracy</span><b id="avg-acc">–</b></div>
     <div><span>Miss</span><b id="avg-miss">–</b></div>
   </div>
+  <div id="finish"><span id="finish-who"></span><div id="finish-route"></div></div>
 </div>
 <div id="result-text" role="status"></div>
 
@@ -696,12 +708,28 @@
   <div id="comp-modal-inner">
     <h2>COMPETITION SETUP</h2>
     <div class="modal-row">
-      <label>Player 1 Name</label>
+      <label for="comp-format">Players</label>
+      <select id="comp-format" onchange="onFormatChange()">
+        <option value="2">2 players, head to head</option>
+        <option value="3">3 players, head to head</option>
+        <option value="4">4 players, 2 v 2</option>
+      </select>
+    </div>
+    <div class="modal-row" id="comp-row1">
+      <label id="comp-label1" for="comp-name1">Player 1</label>
       <input type="text" id="comp-name1" value="Patrick" autocomplete="off">
     </div>
-    <div class="modal-row">
-      <label>Player 2 Name</label>
+    <div class="modal-row" id="comp-row2">
+      <label id="comp-label2" for="comp-name2">Player 2</label>
       <input type="text" id="comp-name2" value="Player 2" autocomplete="off">
+    </div>
+    <div class="modal-row" id="comp-row3">
+      <label id="comp-label3" for="comp-name3">Player 3</label>
+      <input type="text" id="comp-name3" value="Player 3" autocomplete="off">
+    </div>
+    <div class="modal-row" id="comp-row4">
+      <label id="comp-label4" for="comp-name4">Player 4</label>
+      <input type="text" id="comp-name4" value="Player 4" autocomplete="off">
     </div>
     <div class="modal-row">
       <label>Starting Score</label>
@@ -864,6 +892,49 @@ function isHit(tSeg, tMod, rSeg, rMod) {
   return tSeg === rSeg;
 }
 
+// Finishes from dartworldaustralia.com.au/blogs/news/darts-checkout-chart
+const CHECKOUTS = {
+  170: "T20 T20 Bull", 167: "T20 T19 Bull", 164: "T20 T18 Bull", 161: "T20 T17 Bull", 160: "T20 T20 D20", 158: "T20 T20 D19",
+  157: "T20 T19 D20", 156: "T20 T20 D18", 155: "T20 T19 D19", 154: "T20 T18 D20", 153: "T20 T19 D18", 152: "T20 T20 D16",
+  151: "T20 T17 D20", 150: "T20 T18 D18", 149: "T20 T19 D16", 148: "T20 T20 D14", 147: "T20 T17 D18", 146: "T20 T18 D16",
+  145: "T20 T15 D20", 144: "T20 T20 D12", 143: "T20 T17 D16", 142: "T20 T14 D20", 141: "T20 T19 D12", 140: "T20 T16 D16",
+  139: "T19 T14 D20", 138: "T20 T18 D12", 137: "T20 T19 D10", 136: "T20 T20 D8", 135: "T20 T17 D12", 134: "T20 T14 D16",
+  133: "T20 T19 D8", 132: "T20 T16 D12", 131: "T20 T13 D16", 130: "T20 T20 D5", 129: "T19 T16 D12", 128: "T18 T14 D16",
+  127: "T20 T17 D8", 126: "T19 T19 D6", 125: "25 T20 D20", 124: "T20 T16 D8", 123: "T19 T16 D9", 122: "T18 T18 D7",
+  121: "T20 T11 D14", 120: "T20 20 D20", 119: "T20 19 D20", 118: "T20 18 D20", 117: "T20 17 D20", 116: "T20 16 D20",
+  115: "T20 15 D20", 114: "T20 14 D20", 113: "T20 13 D20", 112: "T20 12 D20", 111: "T20 11 D20", 110: "T20 18 D16",
+  109: "T20 17 D16", 108: "T20 16 D16", 107: "T19 18 D16", 106: "T20 14 D16", 105: "T20 13 D16", 104: "T18 18 D16",
+  103: "T17 20 D16", 102: "T20 10 D16", 101: "T20 1 D20", 100: "T20 D20", 98: "T20 D19", 97: "T19 D20",
+  96: "T20 D18", 95: "T19 D19", 94: "T18 D20", 93: "T19 D18", 92: "T20 D16", 91: "T17 D20",
+  90: "T20 D15", 89: "T19 D16", 88: "T20 D14", 87: "T17 D18", 86: "T18 D16", 85: "T15 D20",
+  84: "T20 D12", 83: "T17 D16", 82: "Bull D16", 81: "T19 D12", 80: "T20 D10", 79: "T19 D11",
+  78: "T18 D12", 77: "T19 D10", 76: "T20 D8", 75: "T17 D12", 74: "T14 D16", 73: "T19 D8",
+  72: "T16 D12", 71: "T13 D16", 70: "T18 D8", 69: "T19 D6", 68: "T20 D4", 67: "T17 D8",
+  66: "T16 D9", 65: "25 D20", 64: "T16 D8", 63: "T13 D12", 62: "T10 D16", 61: "25 D18",
+  60: "20 D20", 58: "18 D20", 56: "16 D20", 54: "14 D20", 52: "20 D16", 50: "Bull",
+  48: "16 D16", 46: "14 D16", 44: "12 D16", 42: "10 D16", 40: "D20", 36: "D18",
+  32: "D16", 24: "D12", 20: "D10", 16: "D8", 8: "D4", 4: "D2",
+  2: "D1",
+};
+// Scores that chart leaves out: leave D20, D16, D8, D4 or D2 where possible.
+const MORE_CHECKOUTS = {
+  99: "T19 10 D16", 59: "19 D20", 57: "17 D20", 55: "15 D20", 53: "13 D20", 51: "11 D20",
+  49: "17 D16", 47: "15 D16", 45: "13 D16", 43: "11 D16", 41: "9 D16", 39: "7 D16", 37: "5 D16",
+  35: "3 D16", 33: "1 D16", 31: "15 D8", 29: "13 D8", 27: "11 D8", 25: "9 D8", 23: "7 D8", 21: "5 D8",
+  19: "3 D8", 17: "1 D8", 15: "7 D4", 13: "5 D4", 11: "3 D4", 9: "1 D4", 7: "3 D2", 5: "1 D2", 3: "1 D1",
+};
+// Scores the chart finishes in three darts that can also go in two.
+const TWO_DART_CHECKOUTS = { 110: "T20 Bull", 107: "T19 Bull", 104: "T18 Bull", 101: "T17 Bull" };
+
+// The darts to throw, e.g. ["T20", "D20"], or null if it can't be finished with the darts left.
+function checkout(score, dartsLeft) {
+  if (dartsLeft === 2 && TWO_DART_CHECKOUTS[score]) return TWO_DART_CHECKOUTS[score].split(" ");
+  const route = CHECKOUTS[score] || MORE_CHECKOUTS[score] ||
+    (score >= 2 && score <= 40 && score % 2 === 0 ? "D" + score / 2 : "");
+  const darts = route ? route.split(" ") : [];
+  return darts.length && darts.length <= dartsLeft ? darts : null;
+}
+
 function newGame(mode) {
   return {
     mode: mode || "RTW",
@@ -887,14 +958,20 @@ function spotLabel(seg, mod) {
 }
 
 const compOn = g => !!g.comp && g.mode === "Competition";
+// Players are listed in throwing order. Head to head, each has their own score; in 2 v 2
+// there are two scores and players 1 & 3 play 2 & 4.
+const sideCount = c => c.scores.length;
+const sideOf = (c, player) => player % sideCount(c);
+const scoreOf = (c, player) => c.scores[sideOf(c, player)];
+const sideName = (c, side) => c.names.filter((_, i) => sideOf(c, i) === side).join(" & ");
 const turnPrompt = c => `Tap board: set Target  —  ${c.names[c.turn]}'s turn`;
 const midTurnPrompt = c =>
-  `${turnPrompt(c)}  |  Remaining: ${c.scores[c.turn]}  |  Dart ${c.dartCount}/3`;
+  `${turnPrompt(c)}  |  Remaining: ${scoreOf(c, c.turn)}  |  Dart ${c.dartCount}/3`;
 
-function startComp(g, names, target) {
+function startComp(g, names, target, sides = names.length) {
   g.mode = "Competition";
-  g.comp = { names, target, scores: [target, target], turn: 0, dartCount: 0,
-             turnPts: [0, 0], throwCounts: [0, 0], turnStart: target };
+  g.comp = { names, target, scores: Array(sides).fill(target), turn: 0, dartCount: 0,
+             turnPts: names.map(() => 0), throwCounts: names.map(() => 0), turnStart: target };
   g.recordingTarget = true; g.target = null; g.markers = [];
   g.last = g.bust = g.winner = null;
   g.set = { throws: [], closed: false };
@@ -906,7 +983,7 @@ function nextPlayer(g) {
   const c = g.comp;
   if (!g.recordingTarget) g.set.throws.pop();   // a target with no result yet
   g.set.closed = true;                          // boxes stay up until the next target
-  c.turn = 1 - c.turn; c.dartCount = 0; c.turnStart = c.scores[c.turn];
+  c.turn = (c.turn + 1) % c.names.length; c.dartCount = 0; c.turnStart = scoreOf(c, c.turn);
   g.markers = []; g.recordingTarget = true; g.target = null;
   g.prompt = turnPrompt(c);
 }
@@ -929,16 +1006,16 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
   const marker = type => ({ type, pos: [xDiff / r, yDiff / r] }); // as a share of board size
 
   if (g.recordingTarget) {
-    if (comp && c.dartCount === 0) c.turnStart = c.scores[c.turn];
+    if (comp && c.dartCount === 0) c.turnStart = scoreOf(c, c.turn);
     g.target = Object.assign(spot, {
-      compTarget: comp ? c.target : null, remaining: comp ? c.scores[c.turn] : null });
+      compTarget: comp ? c.target : null, remaining: comp ? scoreOf(c, c.turn) : null });
     g.recordingTarget = false;
     g.last = null;
     g.markers.push(marker("Target"));
     if (g.set.closed || g.set.throws.length >= 3) g.set = { throws: [], closed: false };
     g.set.throws.push({ target: spotLabel(seg, mod), result: null });
     g.prompt = comp
-      ? `Tap board: set Result  —  ${c.names[c.turn]}'s throw  |  Remaining: ${c.scores[c.turn]}`
+      ? `Tap board: set Result  —  ${c.names[c.turn]}'s throw  |  Remaining: ${scoreOf(c, c.turn)}`
       : "Tap board: set Result";
     g.resultText = `Target: ${seg}${mod}`; g.resultClass = "";
     return null;
@@ -981,12 +1058,12 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
   }
 
   // Competition: work out the score, a bust, a win or the end of the turn
-  const turn = c.turn, before = c.scores[turn], after = before - pts;
+  const turn = c.turn, side = sideOf(c, turn), before = c.scores[side], after = before - pts;
   const bust = after < 0 || (after === 0 && mod !== "D" && mod !== "+");
   const applied = bust ? 0 : pts;
   g.last = { applied, player: turn, dartsBefore: c.dartCount, turnStart: c.turnStart,
              markers: g.markers.slice() };
-  if (!bust) c.scores[turn] = after;
+  if (!bust) c.scores[side] = after;
   c.dartCount++; c.throwCounts[turn]++; c.turnPts[turn] += applied;
   g.resultText = `Result: ${seg}${mod} (${pts}pts)${bust ? "  ⚠ BUST" : ""}  ${verdict}`;
 
@@ -996,9 +1073,10 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
     g.bust = { player: turn, before, turnStart: c.turnStart, lastDart: c.dartCount >= 3 };
     g.prompt = "⚠ BUST — choose below";
   } else if (after === 0) {
-    g.prompt = `🎯 ${c.names[turn]} wins!`;
-    g.winner = { name: c.names[turn], names: c.names.slice(), throws: c.throwCounts.slice(),
-      avgs: [0, 1].map(i => c.throwCounts[i] ? roundTo(c.turnPts[i] / c.throwCounts[i], 1) : 0) };
+    const team = sideCount(c) < c.names.length;
+    g.prompt = `🎯 ${sideName(c, side)} ${team ? "win" : "wins"}!`;
+    g.winner = { title: g.prompt, names: c.names.slice(), throws: c.throwCounts.slice(),
+      avgs: c.names.map((_, i) => c.throwCounts[i] ? roundTo(c.turnPts[i] / c.throwCounts[i], 1) : 0) };
   } else if (c.dartCount >= 3) {
     nextPlayer(g);
   } else {
@@ -1011,7 +1089,7 @@ function applyBustChoice(g, choice) {
   const b = g.bust, c = g.comp;
   if (!b) return;
   const score = choice === "reset" ? b.turnStart : b.before;
-  c.scores[b.player] = score;
+  c.scores[sideOf(c, b.player)] = score;
   g.bust = null; g.last = null; g.resultClass = "bust";
   if (choice === "reset") {
     g.resultText = `↩ Bust — ${c.names[b.player]} reset to ${score}`;
@@ -1035,7 +1113,7 @@ function applyNoScore(g) {
   c.turn = l.player;                    // hands the turn back if it had just ended
   c.dartCount = l.dartsBefore;
   c.turnStart = l.turnStart;
-  c.scores[l.player] += l.applied;
+  c.scores[sideOf(c, l.player)] += l.applied;
   c.throwCounts[l.player] = Math.max(0, c.throwCounts[l.player] - 1);
   c.turnPts[l.player] = Math.max(0, c.turnPts[l.player] - l.applied);
   g.set.throws.pop(); g.set.closed = false;   // that dart is thrown again
@@ -1448,7 +1526,8 @@ function commit() { save("game", game); render(); }
 function render() {
   const comp = compOn(game), c = game.comp;
   document.getElementById("mode-select").value = report.open ? "REPORT" : game.mode;
-  document.getElementById("prompt").textContent = game.prompt;
+  // the scoreboard already shows the score and darts thrown
+  document.getElementById("prompt").textContent = comp ? game.prompt.split("  |  ")[0] : game.prompt;
   const rt = document.getElementById("result-text");
   rt.textContent = `${game.resultText} ${game.statsText}`;   // read out by screen readers only
   const perDart = game.shots ? game.points / game.shots : null;
@@ -1463,13 +1542,7 @@ function render() {
   }
   document.getElementById("no-score-btn").disabled = !canNoScore(game);
 
-  if (comp) for (let i = 0; i < 2; i++) {
-    document.getElementById(`player-name-${i}`).textContent  = c.names[i];
-    document.getElementById(`player-score-${i}`).textContent = c.scores[i];
-    document.getElementById(`score-card-${i}`).classList.toggle("active-player", i === c.turn);
-    document.getElementById(`pips-${i}`).querySelectorAll(".pip").forEach((pip, n) =>
-      pip.classList.toggle("thrown", i === c.turn && n < c.dartCount));
-  }
+  if (comp) { renderScores(c); renderFinish(c); }
 
   document.querySelectorAll("#throw-boxes .throw-box").forEach((box, i) => {
     const t = game.set.throws[i];
@@ -1492,17 +1565,44 @@ function render() {
   const w = comp && game.winner;
   document.getElementById("winner-overlay").classList.toggle("open", !!w);
   if (w) {
-    document.getElementById("winner-title").textContent = `🎯 ${w.name} wins!`;
-    document.getElementById("winner-stats").replaceChildren(...[0, 1].map(i => {
+    document.getElementById("winner-title").textContent = w.title || `🎯 ${w.name} wins!`;
+    document.getElementById("winner-stats").replaceChildren(...w.names.map((_, i) => {
       const row = document.createElement("div"); row.className = "winner-stat-row";
       const a = document.createElement("span"), s = document.createElement("span");
       a.textContent = w.names[i];
-      s.textContent = `${w.avgs[i]} pts/dart avg  (${w.throws[i]} darts)`;
+      s.textContent = `${w.avgs[i].toFixed(1)} dart  ${(w.avgs[i] * 3).toFixed(1)} visit  (${w.throws[i]})`;
       row.append(a, s);
       return row;
     }));
   }
   drawBoard();
+}
+
+function renderScores(c) {
+  const team = sideCount(c) < c.names.length;
+  const avg = (i, darts) => c.throwCounts[i] ? (c.turnPts[i] / c.throwCounts[i] * darts).toFixed(1) : "–";
+  const cell = (cls, text) => h("span", { className: cls }, text);
+  document.getElementById("comp-bar").replaceChildren(...c.scores.map((score, side) => {
+    const active = sideOf(c, c.turn) === side;
+    const players = c.names.map((_, i) => i).filter(i => sideOf(c, i) === side);
+    const table = h("div", { className: "avgs" + (team ? " team" : "") },
+      ...(team ? [cell("k", "")] : []), cell("k", "Dart"), cell("k", "Visit"),
+      ...players.flatMap(i => {
+        const on = team && i === c.turn ? " on" : "";
+        return [...(team ? [cell("who" + on, c.names[i])] : []), cell("v" + on, avg(i, 1)), cell("v" + on, avg(i, 3))];
+      }));
+    return h("div", { className: "score-card" + (active ? " active-player" : "") },
+      h("div", { className: "player-name" }, team ? `Team ${side + 1}` : c.names[side]),
+      h("div", { className: "player-score" }, String(score)), table,
+      h("div", { className: "dart-pips" }, ...[0, 1, 2].map(n =>
+        h("div", { className: "pip" + (active && n < c.dartCount ? " thrown" : "") }))));
+  }));
+}
+function renderFinish(c) {
+  const left = scoreOf(c, c.turn), route = game.bust || game.winner ? null : checkout(left, 3 - c.dartCount);
+  document.getElementById("finish-who").textContent = `${c.names[c.turn]} ${left}`;
+  document.getElementById("finish-route").replaceChildren(...(route
+    ? route.map(d => h("b", {}, d.toUpperCase())) : [h("span", {}, "No finish")]));
 }
 
 function handleTap(e) {
@@ -1553,13 +1653,35 @@ function onModeChange(val) {
     closeReport();
     if (val === game.mode && (val !== "Competition" || game.comp)) return;   // back to the same game
   }
-  if (val === "Competition") { document.getElementById("comp-modal").classList.add("open"); return; }
+  if (val === "Competition") { openCompSetup(); return; }
   setPlainMode(val);
 }
 function setPlainMode(val) {
   game.mode = val; game.comp = game.last = game.bust = game.winner = null;
   game.prompt = game.recordingTarget ? "Tap board: set Target" : "Tap board: set Result";
   commit();
+}
+const COMP_LABELS = {
+  2: ["Player 1", "Player 2"],
+  3: ["Player 1", "Player 2", "Player 3"],
+  4: ["Team 1, throws 1st", "Team 1, throws 3rd", "Team 2, throws 2nd", "Team 2, throws 4th"],
+};
+function openCompSetup() {
+  const last = load("compSetup", null);
+  if (last) {
+    document.getElementById("comp-format").value = last.format;
+    last.names.forEach((n, i) => { if (n) document.getElementById(`comp-name${i + 1}`).value = n; });
+    document.getElementById("comp-target").value = last.target;
+  }
+  onFormatChange();
+  document.getElementById("comp-modal").classList.add("open");
+}
+function onFormatChange() {
+  const labels = COMP_LABELS[document.getElementById("comp-format").value];
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`comp-row${i + 1}`).hidden = !labels[i];
+    if (labels[i]) document.getElementById(`comp-label${i + 1}`).textContent = labels[i];
+  }
 }
 function cancelCompSetup() {
   document.getElementById("comp-modal").classList.remove("open");
@@ -1568,8 +1690,12 @@ function cancelCompSetup() {
 function startCompetition() {
   const val = id => document.getElementById(id).value.trim();
   const target = parseInt(val("comp-target"), 10);
-  startComp(game, [val("comp-name1") || "Player 1", val("comp-name2") || "Player 2"],
-            target > 0 ? target : 501);
+  const format = Number(val("comp-format")), start = target > 0 ? target : 501;
+  const typed = [1, 2, 3, 4].map(i => val(`comp-name${i}`));
+  const n = typed.map((v, i) => v || `Player ${i + 1}`);
+  save("compSetup", { format, names: typed, target: start });
+  if (format === 4) startComp(game, [n[0], n[2], n[1], n[3]], start, 2);   // teams take turns
+  else startComp(game, n.slice(0, format), start);
   document.getElementById("comp-modal").classList.remove("open");
   commit();
   showToast(`Game on! ${game.comp.names[0]} goes first`);
