@@ -418,8 +418,8 @@
   .throw-box.empty { background: transparent; color: var(--box); opacity: 0.45; }
 
   /* ── Fullscreen: size the board to the space left over ── */
-  .fs { --board: min(96vw, max(260px, calc(100dvh - 290px))); }
-  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 462px))); }
+  .fs { --board: min(96vw, max(260px, calc(100dvh - 336px))); }
+  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 508px))); }
 
   /* ── Saving status ── */
   #sync-btn {
@@ -673,8 +673,30 @@
           border: 2px solid rgba(0,240,255,0.25); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
-  .rtw #sync-btn { margin-right: 0; }
-  .rtw .bar-row #next-btn { flex: 1 1 0; font-size: min(calc(28 * var(--s)), calc(7 * var(--w))); font-weight: 700; }
+
+  /* ── Button row and bottom panel share the spare height equally ──
+     --pair is what is left for the two of them. On a short screen the panel keeps enough
+     height to stay readable and the buttons take the rest. */
+  body {
+    --row1: clamp(28px, calc(38 * var(--s)), 46px);
+    --pair: calc(100dvh - var(--board) - 74px - var(--row1));
+    --panel: clamp(112px, calc(var(--pair) / 2), 230px);
+    --buttons: clamp(40px, calc(var(--pair) - var(--panel)), 230px);
+  }
+  body.comp {
+    --pair: calc(100dvh - var(--board) - 92px - var(--row1) - 154 * var(--s));
+    --panel: clamp(100px, calc(var(--pair) / 2), 230px);
+    --buttons: clamp(36px, calc(var(--pair) - var(--panel)), 230px);
+  }
+  .bar-row input[type="text"], .bar-row select, #fs-btn { height: var(--row1); }
+  #throw-boxes { --s: calc(var(--panel) / 136); height: var(--panel); }     /* contents scale with their own box */
+  #top-bar .bar-row:nth-child(2) { --s: calc(var(--buttons) / 42); }
+  #top-bar .bar-row:nth-child(2) .target-btn, #top-bar #close-btn { height: var(--buttons); padding: 0 4px; }
+  #top-bar #sync-btn { margin-right: 0; }
+  #top-bar #next-btn { flex: 1.25 1 0; min-width: 0; font-size: min(calc(26 * var(--s)), calc(9.5 * var(--w))); font-weight: 700; }
+  #top-bar #bull-btn { flex: 1 1 0; min-width: 0; font-size: min(calc(22 * var(--s)), calc(7.2 * var(--w))); font-weight: 700; }
+  #top-bar #close-btn { flex: none; width: calc(23 * var(--w)); white-space: normal; line-height: 1.2;
+                        font-size: min(calc(14 * var(--s)), calc(4.4 * var(--w))); }
 
   button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .rp-toggles button[aria-pressed="true"] { background: rgba(0,240,255,0.14); }
@@ -722,7 +744,7 @@
     <span id="session-label"><span class="wide">Session: </span><span class="narrow">#</span><span id="session-num">—</span></span>
     <button id="sync-btn" onclick="onSyncClick()"></button>
     <button class="bar-btn target-btn" id="next-btn" onclick="setTarget(shortcutTarget())">T20</button>
-    <button class="bar-btn target-btn" onclick="setTarget('BULL')" title="Set target to the bull">BULL</button>
+    <button class="bar-btn target-btn" id="bull-btn" onclick="setTarget('BULL')" title="Set target to the bull">BULL</button>
     <button id="close-btn" onclick="resetSession()">NEW SESSION</button>
   </div>
 </div>
