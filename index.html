@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darts Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #1a1a1a;
+    --surface:   #252528;
+    --surface2:  #333338;
+    --accent:    #78b8f2;
+    --accent2:   #aadebb;
+    --warn:      #f2a48c;
+    --text:      #e0e4f0;
+    --text-dim:  #8c939a;
+    --radius:    8px;
+    --font:      'Roboto Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+    gap: 8px;
+  }
+
+  /* ── Top bar ── */
+  #top-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 560px;
+    flex-wrap: wrap;
+  }
+  .field-group { display: flex; align-items: center; gap: 6px; }
+  label { color: var(--text-dim); white-space: nowrap; }
+  input[type="text"], select {
+    background: var(--surface2);
+    border: 1px solid rgba(120,184,242,0.35);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.18s;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  input[type="text"] { width: 120px; }
+  select { width: 120px; cursor: pointer; }
+
+  #close-btn {
+    margin-left: auto;
+    background: #8c2e33;
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 7px 16px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  #close-btn:hover { background: #a83840; }
+
+  /* ── Prompt ── */
+  #prompt {
+    color: var(--accent);
+    font-size: 13px;
+    align-self: flex-start;
+    max-width: 560px;
+    width: 100%;
+  }
+
+  /* ── Competition scoreboard ── */
+  #comp-bar {
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    gap: 8px;
+  }
+  #comp-bar.active { display: flex; }
+  .score-card {
+    flex: 1;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    text-align: center;
+    border: 2px solid transparent;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .score-card.active-player {
+    border-color: var(--accent);
+    background: #1e2a38;
+  }
+  .score-card .player-name {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .score-card .player-score {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .score-card.active-player .player-score { color: var(--accent); }
+  .score-card .dart-pips {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 6px;
+    height: 8px;
+  }
+  .dart-pips .pip {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--surface2);
+  }
+  .dart-pips .pip.thrown { background: var(--accent); }
+
+  /* ── Comp action buttons ── */
+  #comp-actions {
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    gap: 8px;
+  }
+  #comp-actions.active { display: flex; }
+  .comp-btn {
+    flex: 1;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid rgba(120,184,242,0.2);
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 7px 10px;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+    white-space: nowrap;
+  }
+  .comp-btn:hover { background: #3a3a40; border-color: var(--accent); }
+  #no-score-btn { color: var(--warn); border-color: rgba(242,164,140,0.3); }
+  #no-score-btn:hover { background: #3a2828; border-color: var(--warn); }
+  #switch-btn { color: var(--accent2); border-color: rgba(170,222,187,0.3); }
+  #switch-btn:hover { background: #1e302a; border-color: var(--accent2); }
+
+  /* ── Canvas wrapper ── */
+  #board-wrap {
+    position: relative;
+    width: min(560px, 96vw);
+    aspect-ratio: 1;
+  }
+  #dartboard {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    border-radius: 50%;
+  }
+
+  /* ── Zoom overlay ── */
+  #zoom-canvas {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    width: 160px;
+    height: 160px;
+    border-radius: 10px;
+    border: 1.5px solid #555;
+    display: none;
+    pointer-events: none;
+  }
+
+  /* ── Stats panel ── */
+  #stats-panel {
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 60px;
+  }
+  #result-text { font-size: 13px; color: var(--accent2); transition: color 0.2s; }
+  #result-text.miss  { color: var(--warn); }
+  #result-text.bust  { color: #e8a020; }
+  #stats-text  { font-size: 12px; color: var(--text-dim); }
+
+  /* ── Bust choice modal ── */
+  #bust-modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.80);
+    z-index: 150;
+    align-items: center;
+    justify-content: center;
+  }
+  #bust-modal.open { display: flex; }
+  #bust-modal-inner {
+    background: var(--surface);
+    border: 1px solid rgba(232,160,32,0.4);
+    border-radius: 14px;
+    padding: 28px 22px;
+    width: min(360px, 92vw);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+  }
+  #bust-modal-inner h3 {
+    font-size: 15px;
+    color: #e8a020;
+    letter-spacing: 0.06em;
+  }
+  #bust-modal-inner .bust-info {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  .bust-btn {
+    width: 100%;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid rgba(120,184,242,0.2);
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s;
+    text-align: left;
+  }
+  .bust-btn:hover { background: #3a3a40; border-color: var(--accent); }
+  .bust-btn.primary {
+    background: #3a2010;
+    color: #e8a020;
+    border-color: rgba(232,160,32,0.4);
+  }
+  .bust-btn.primary:hover { background: #4a2a14; border-color: #e8a020; }
+
+  /* ── Competition setup modal ── */
+  #comp-modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  #comp-modal.open { display: flex; }
+  #comp-modal-inner {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 28px 24px;
+    width: min(380px, 92vw);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  #comp-modal h2 {
+    font-size: 16px;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+  .modal-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .modal-row label { color: var(--text-dim); font-size: 12px; }
+  .modal-row input {
+    background: var(--surface2);
+    border: 1px solid rgba(120,184,242,0.3);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.18s;
+    width: 100%;
+  }
+  .modal-row input:focus { border-color: var(--accent); }
+  #start-comp-btn {
+    background: #1a5c2e;
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 11px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  #start-comp-btn:hover { background: #236b38; }
+  #cancel-comp-btn {
+    background: none;
+    color: var(--text-dim);
+    border: none;
+    font-family: var(--font);
+    font-size: 13px;
+    cursor: pointer;
+    text-align: center;
+    padding: 4px;
+  }
+  #cancel-comp-btn:hover { color: var(--text); }
+
+  /* ── Winner overlay ── */
+  #winner-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  #winner-overlay.open { display: flex; }
+  #winner-inner {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 36px 28px;
+    width: min(400px, 92vw);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  #winner-inner .trophy { font-size: 48px; }
+  #winner-inner h2 { font-size: 22px; color: var(--accent); }
+  #winner-inner .winner-stats {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .winner-stat-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .winner-stat-row span:last-child { color: var(--text); font-weight: 600; }
+  #winner-new-session {
+    background: #1a5c2e;
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px;
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+  #winner-new-session:hover { background: #236b38; }
+
+  .comp-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ── Saving status ── */
+  #sync-btn {
+    background: none; border: none; cursor: pointer; padding: 7px 0;
+    font-family: var(--font); font-size: 12px; color: var(--text-dim); white-space: nowrap;
+  }
+  #sync-btn.good { color: var(--accent2); }
+  #sync-btn.warn { color: var(--warn); }
+  #pass-modal {
+    display: none; position: fixed; inset: 0; z-index: 250;
+    background: rgba(0,0,0,0.75); align-items: center; justify-content: center;
+  }
+  #pass-modal.open { display: flex; }
+  #pass-form {
+    background: var(--surface); border-radius: 12px; padding: 28px 24px;
+    width: min(380px, 92vw); display: flex; flex-direction: column; gap: 16px;
+  }
+  #pass-form button[type="submit"] {
+    background: #1a5c2e; color: var(--text); border: none; border-radius: var(--radius);
+    font-family: var(--font); font-size: 14px; font-weight: 600; padding: 11px; cursor: pointer;
+  }
+  #pass-later {
+    background: none; border: none; cursor: pointer; padding: 4px;
+    color: var(--text-dim); font-family: var(--font); font-size: 13px;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    color: var(--text);
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 300;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div id="top-bar">
+  <div class="field-group">
+    <label for="name-input">Name:</label>
+    <input type="text" id="name-input" value="Patrick">
+  </div>
+  <div class="field-group">
+    <label for="mode-select">Mode:</label>
+    <select id="mode-select" onchange="onModeChange(this.value)">
+      <option value="RTW">RTW</option>
+      <option value="Points">Points</option>
+      <option value="Competition">Competition</option>
+    </select>
+  </div>
+  <span style="color:var(--text-dim);font-size:13px;white-space:nowrap;">
+    Session: <span id="session-num">—</span>
+  </span>
+  <button id="sync-btn" onclick="onSyncClick()"></button>
+  <button id="close-btn" onclick="resetSession()">NEW SESSION</button>
+</div>
+
+<!-- ── Competition scoreboard ── -->
+<div id="comp-bar">
+  <div class="score-card active-player" id="score-card-0">
+    <div class="player-name" id="player-name-0">Player 1</div>
+    <div class="player-score" id="player-score-0">501</div>
+    <div class="dart-pips" id="pips-0">
+      <div class="pip"></div><div class="pip"></div><div class="pip"></div>
+    </div>
+  </div>
+  <div class="score-card" id="score-card-1">
+    <div class="player-name" id="player-name-1">Player 2</div>
+    <div class="player-score" id="player-score-1">501</div>
+    <div class="dart-pips" id="pips-1">
+      <div class="pip"></div><div class="pip"></div><div class="pip"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Competition action buttons ── -->
+<div id="comp-actions">
+  <button class="comp-btn" id="no-score-btn" onclick="noScore()">↩ No Score</button>
+  <button class="comp-btn" id="switch-btn"   onclick="switchPlayer()">⇄ Switch Player</button>
+</div>
+
+<!-- ── Prompt ── -->
+<div id="prompt">Tap board: set Target</div>
+
+<!-- ── Board ── -->
+<div id="board-wrap">
+  <canvas id="dartboard"></canvas>
+  <canvas id="zoom-canvas"></canvas>
+</div>
+
+<!-- ── Stats ── -->
+<div id="stats-panel">
+  <div id="result-text">—</div>
+  <div id="stats-text"></div>
+</div>
+
+<!-- ── Bust choice modal ── -->
+<div id="bust-modal">
+  <div id="bust-modal-inner">
+    <h3>⚠ BUST!</h3>
+    <div class="bust-info" id="bust-info">Choose how to proceed:</div>
+    <button class="bust-btn primary" onclick="bustChoice('reset')">
+      ↩ Reset to turn start — <span id="bust-reset-score"></span> pts
+    </button>
+    <button class="bust-btn" onclick="bustChoice('keep')">
+      ▶ Keep score before bust — <span id="bust-keep-score"></span> pts &amp; <span id="bust-keep-next">continue</span>
+    </button>
+  </div>
+</div>
+
+<!-- ── Competition setup modal ── -->
+<div id="comp-modal">
+  <div id="comp-modal-inner">
+    <h2>COMPETITION SETUP</h2>
+    <div class="modal-row">
+      <label>Player 1 Name</label>
+      <input type="text" id="comp-name1" value="Patrick" autocomplete="off">
+    </div>
+    <div class="modal-row">
+      <label>Player 2 Name</label>
+      <input type="text" id="comp-name2" value="Player 2" autocomplete="off">
+    </div>
+    <div class="modal-row">
+      <label>Starting Score</label>
+      <input type="text" id="comp-target" value="501" autocomplete="off">
+    </div>
+    <button id="start-comp-btn" onclick="startCompetition()">START GAME</button>
+    <button id="cancel-comp-btn" onclick="cancelCompSetup()">Cancel</button>
+  </div>
+</div>
+
+<!-- ── Winner overlay ── -->
+<div id="winner-overlay">
+  <div id="winner-inner">
+    <div class="trophy">🎯</div>
+    <h2 id="winner-title">Player 1 wins!</h2>
+    <div class="winner-stats" id="winner-stats"></div>
+    <button id="winner-new-session" onclick="resetSession()">NEW SESSION</button>
+  </div>
+</div>
+
+<!-- ── Passcode ── -->
+<div id="pass-modal">
+  <form id="pass-form" onsubmit="savePass(event)">
+    <div class="modal-row">
+      <label for="pass-input">Passcode</label>
+      <input type="password" id="pass-input" autocomplete="current-password">
+    </div>
+    <div id="pass-msg" style="font-size:12px;color:var(--text-dim);line-height:1.5"></div>
+    <button type="submit">SAVE</button>
+    <button type="button" id="pass-later" onclick="closePassModal()">Later (throws are kept on this device)</button>
+  </form>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── SETTINGS ────────────────────────────────────────────────────────────────
+// Paste the Apps Script web app address (it ends in /exec) between the quotes.
+const API_URL = "https://script.google.com/macros/s/AKfycbztIgFVHueiVWr_miRmd5ItHoSNk5eS43YBkrtrv26hIGa0T3x1qvmDehqkkiswsiGa/exec";
+
+const NEW_SESSION_AFTER_HOURS = 6;   // reopening after this long starts a new session
+const BOARD_RADIUS_CM = 17;          // centre to outer edge of the double ring
+
+const SEGMENT_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const C = {
+  BULL_INNER: 6.35 / 170, BULL_OUTER: 16 / 170,
+  TRIPLE_INNER: 99 / 170, TRIPLE_OUTER: 107 / 170,
+  DOUBLE_INNER: 162 / 170, DOUBLE_OUTER: 1.0,
+};
+
+// <LOGIC> ── Game rules (no screen or network code in this block) ─────────────
+function roundTo(v, n) { return Number(v.toFixed(n)) || 0; }
+
+function determineSegment(xd, yd) {       // yd is screen direction: down is positive
+  const cwAngle = ((Math.atan2(xd, -yd) * 180 / Math.PI) % 360 + 360) % 360;
+  return SEGMENT_ORDER[Math.floor((cwAngle + 9) / 18) % 20];
+}
+function determineModifier(dist, r) {
+  if (dist <= r * C.BULL_INNER)   return "+";
+  if (dist <= r * C.BULL_OUTER)   return "*";
+  if (dist >  r * C.DOUBLE_OUTER) return "M";
+  if (dist >= r * C.DOUBLE_INNER) return "D";
+  if (dist >= r * C.TRIPLE_INNER && dist <= r * C.TRIPLE_OUTER) return "T";
+  return "S";
+}
+function segmentValue(seg, mod) {
+  if (mod === "+") return 50;
+  if (mod === "*") return 25;
+  if (mod === "M") return 0;
+  return seg * (mod === "D" ? 2 : mod === "T" ? 3 : 1);
+}
+const isBull = mod => mod === "+" || mod === "*";
+
+// Conventional count: right number (single, double or triple), or bull for bull.
+function isHit(tSeg, tMod, rSeg, rMod) {
+  if (rMod === "M") return false;
+  if (isBull(tMod) || isBull(rMod)) return isBull(tMod) && isBull(rMod);
+  return tSeg === rSeg;
+}
+
+function newGame(mode) {
+  return {
+    mode: mode || "RTW",
+    recordingTarget: true, target: null, markers: [],
+    shots: 0, hits: 0, points: 0, doubles: 0, triples: 0, misses: 0, bulls: 0, socks: 0,
+    xSum: 0, ySum: 0,
+    comp: null, last: null, bust: null, winner: null,
+    prompt: "Tap board: set Target", resultText: "—", resultClass: "", statsText: "",
+  };
+}
+
+const compOn = g => !!g.comp && g.mode === "Competition";
+const turnPrompt = c => `Tap board: set Target  —  ${c.names[c.turn]}'s turn`;
+const midTurnPrompt = c =>
+  `${turnPrompt(c)}  |  Remaining: ${c.scores[c.turn]}  |  Dart ${c.dartCount}/3`;
+
+function startComp(g, names, target) {
+  g.mode = "Competition";
+  g.comp = { names, target, scores: [target, target], turn: 0, dartCount: 0,
+             turnPts: [0, 0], throwCounts: [0, 0], turnStart: target };
+  g.recordingTarget = true; g.target = null; g.markers = [];
+  g.last = g.bust = g.winner = null;
+  g.prompt = turnPrompt(g.comp);
+  g.resultText = "—"; g.resultClass = ""; g.statsText = "";
+}
+
+function nextPlayer(g) {
+  const c = g.comp;
+  c.turn = 1 - c.turn; c.dartCount = 0; c.turnStart = c.scores[c.turn];
+  g.markers = []; g.recordingTarget = true; g.target = null;
+  g.prompt = turnPrompt(c);
+}
+
+// Returns the 22 values to save (A-R then cm offsets) for a completed throw, else null.
+// The session number (index 15) is filled in when the throw is sent.
+function applyTap(g, { xDiff, yDiff, r, name, now }) {
+  if (g.bust || g.winner) return null;
+  const comp = compOn(g), c = g.comp;
+  const x = xDiff, y = -yDiff;
+  const dist = Math.sqrt(x * x + y * y);
+  const seg = determineSegment(xDiff, yDiff), mod = determineModifier(dist, r);
+  const spot = {
+    seg, mod, x, y,
+    px: roundTo(x, 4), py: roundTo(y, 4),
+    pct: roundTo(dist / r, 4),
+    ang: roundTo(((Math.atan2(x, y) * 180 / Math.PI) % 360 + 360) % 360, 2),
+    cmX: roundTo(x / r * BOARD_RADIUS_CM, 2), cmY: roundTo(y / r * BOARD_RADIUS_CM, 2),
+  };
+  const marker = type => ({ type, pos: [xDiff / r, yDiff / r] }); // as a share of board size
+
+  if (g.recordingTarget) {
+    if (comp && c.dartCount === 0) c.turnStart = c.scores[c.turn];
+    g.target = Object.assign(spot, {
+      compTarget: comp ? c.target : null, remaining: comp ? c.scores[c.turn] : null });
+    g.recordingTarget = false;
+    g.last = null;
+    g.markers.push(marker("Target"));
+    g.prompt = comp
+      ? `Tap board: set Result  —  ${c.names[c.turn]}'s throw  |  Remaining: ${c.scores[c.turn]}`
+      : "Tap board: set Result";
+    g.resultText = `Target: ${seg}${mod}`; g.resultClass = "";
+    return null;
+  }
+
+  const t = g.target, pts = segmentValue(seg, mod);
+  const row = [now, t.seg, t.mod, t.px, t.py, t.pct, t.ang,
+               seg, mod, spot.px, spot.py, spot.pct, spot.ang,
+               comp ? c.names[c.turn] : (name.trim() || "Unknown"), g.mode, null,
+               t.compTarget, t.remaining, t.cmX, t.cmY, spot.cmX, spot.cmY];
+
+  g.shots++; g.points += pts;
+  if (mod === "+") g.bulls++;
+  else if (mod === "*") g.socks++;
+  else if (mod === "D") g.doubles++;
+  else if (mod === "T") g.triples++;
+  else if (mod === "M") g.misses++;
+  const hit = isHit(t.seg, t.mod, seg, mod);
+  if (hit) g.hits++;
+
+  const xMiss = x - t.px, yMiss = y - t.py;
+  g.xSum += roundTo(xMiss, 4); g.ySum += roundTo(yMiss, 4);
+  const missDist = Math.sqrt(xMiss * xMiss + yMiss * yMiss).toFixed(1);
+  g.statsText = `D:${g.doubles}  T:${g.triples}  M:${g.misses}  Bull:${g.bulls}  Sock:${g.socks}` +
+    `  |  X avg:${roundTo(g.xSum / g.shots, 1).toFixed(1)}  Y avg:${roundTo(g.ySum / g.shots, 1).toFixed(1)}`;
+
+  g.markers.push(marker("Result"));
+  g.recordingTarget = true; g.target = null;
+  const verdict = `${hit ? "✓ HIT" : "✗ MISS"}  |  Miss dist: ${missDist}px`;
+  g.resultClass = hit ? "" : "miss";
+
+  if (!comp) {
+    g.resultText = `Result: ${seg}${mod} (${pts}pts)  ${verdict}` +
+      `  |  Hit: ${Math.round(g.hits / g.shots * 100)}%  |  Avg: ${(g.points / g.shots).toFixed(1)}pts`;
+    g.prompt = "Tap board: set Target";
+    return row;
+  }
+
+  // Competition: work out the score, a bust, a win or the end of the turn
+  const turn = c.turn, before = c.scores[turn], after = before - pts;
+  const bust = after < 0 || (after === 0 && mod !== "D" && mod !== "+");
+  const applied = bust ? 0 : pts;
+  g.last = { applied, player: turn, dartsBefore: c.dartCount, turnStart: c.turnStart,
+             markers: g.markers.slice() };
+  if (!bust) c.scores[turn] = after;
+  c.dartCount++; c.throwCounts[turn]++; c.turnPts[turn] += applied;
+  g.resultText = `Result: ${seg}${mod} (${pts}pts)${bust ? "  ⚠ BUST" : ""}  ${verdict}`;
+
+  if (bust) {
+    g.resultClass = "bust";
+    g.bust = { player: turn, before, turnStart: c.turnStart, lastDart: c.dartCount >= 3 };
+    g.prompt = "⚠ BUST — choose below";
+  } else if (after === 0) {
+    g.prompt = `🎯 ${c.names[turn]} wins!`;
+    g.winner = { name: c.names[turn], names: c.names.slice(), throws: c.throwCounts.slice(),
+      avgs: [0, 1].map(i => c.throwCounts[i] ? roundTo(c.turnPts[i] / c.throwCounts[i], 1) : 0) };
+  } else if (c.dartCount >= 3) {
+    nextPlayer(g);
+  } else {
+    g.prompt = midTurnPrompt(c);
+  }
+  return row;
+}
+
+function applyBustChoice(g, choice) {
+  const b = g.bust, c = g.comp;
+  if (!b) return;
+  const score = choice === "reset" ? b.turnStart : b.before;
+  c.scores[b.player] = score;
+  g.bust = null; g.last = null; g.resultClass = "bust";
+  if (choice === "reset") {
+    g.resultText = `↩ Bust — ${c.names[b.player]} reset to ${score}`;
+    nextPlayer(g);
+  } else if (b.lastDart) {              // that was the third dart, so the turn is over
+    g.resultText = `▶ Bust — ${c.names[b.player]} stays on ${score}, turn over`;
+    nextPlayer(g);
+  } else {
+    g.resultText = `▶ Bust — keeping ${score}, continue`;
+    g.recordingTarget = true;
+    g.prompt = midTurnPrompt(c);
+  }
+}
+
+const canNoScore = g => compOn(g) && !!g.last && g.recordingTarget && !g.bust && !g.winner;
+
+// Takes back the last dart's score so it can be rethrown. The throw stays in the sheet.
+function applyNoScore(g) {
+  if (!canNoScore(g)) return false;
+  const c = g.comp, l = g.last;
+  c.turn = l.player;                    // hands the turn back if it had just ended
+  c.dartCount = l.dartsBefore;
+  c.turnStart = l.turnStart;
+  c.scores[l.player] += l.applied;
+  c.throwCounts[l.player] = Math.max(0, c.throwCounts[l.player] - 1);
+  c.turnPts[l.player] = Math.max(0, c.turnPts[l.player] - l.applied);
+  g.markers = l.markers; g.last = null; g.recordingTarget = true;
+  g.prompt = turnPrompt(c);
+  g.resultText = "↩ Last dart: no score"; g.resultClass = "miss";
+  return true;
+}
+
+function applySwitch(g) {
+  if (!compOn(g) || g.bust || g.winner) return false;
+  g.last = null;
+  nextPlayer(g);
+  return true;
+}
+// </LOGIC>
+
+const COL = {
+  boardBg:   "#121212",
+  segLight:  "#d0d3e0",
+  segDark:   "#1e2028",
+  dblA:      "#1a7a33",
+  dblB:      "#9e1419",
+  trpA:      "#1a7a33",
+  trpB:      "#9e1419",
+  bullOuter: "#1a7a33",
+  bullInner: "#bf181e",
+  wire:      "#585860",
+  number:    "#e0e4f0",
+  markerTgt: "#fae040",
+  markerRes: "#73ebca",
+};
+
+let isDragging = false;
+
+// ── Canvas setup ─────────────────────────────────────────────────────────
+const canvas  = document.getElementById("dartboard");
+const zCanvas = document.getElementById("zoom-canvas");
+const ctx     = canvas.getContext("2d");
+const zCtx    = zCanvas.getContext("2d");
+
+function resizeCanvas() {
+  const size = canvas.parentElement.clientWidth;
+  canvas.width  = size;
+  canvas.height = size;
+  drawBoard();
+}
+
+function boardParams() {
+  const size = canvas.width;
+  const pad  = size * 0.06;
+  const r    = size / 2 - pad;
+  return { cx: size / 2, cy: size / 2, r };
+}
+
+// ── Drawing helpers ────────────────────────────────────────────────────────
+function drawAnnularSegment(cx, cy, rInner, rOuter, aDegStart, aDegEnd, col) {
+  const a0 = (aDegStart - 90) * Math.PI / 180;
+  const a1 = (aDegEnd   - 90) * Math.PI / 180;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rOuter, a0, a1);
+  ctx.arc(cx, cy, rInner, a1, a0, true);
+  ctx.closePath();
+  ctx.fillStyle = col;
+  ctx.fill();
+}
+
+function drawBoard(hoverPos) {
+  const { cx, cy, r } = boardParams();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * C.DOUBLE_OUTER + 2, 0, Math.PI * 2);
+  ctx.fillStyle = COL.boardBg;
+  ctx.fill();
+
+  for (let i = 0; i < 20; i++) {
+    const aCentre = -i * 18;
+    const a0 = aCentre - 9, a1 = aCentre + 9;
+    const even = i % 2 === 0;
+    drawAnnularSegment(cx, cy, r * C.BULL_OUTER,   r * C.DOUBLE_INNER, a0, a1, even ? COL.segLight : COL.segDark);
+    drawAnnularSegment(cx, cy, r * C.DOUBLE_INNER, r * C.DOUBLE_OUTER, a0, a1, even ? COL.dblA     : COL.dblB);
+    drawAnnularSegment(cx, cy, r * C.TRIPLE_INNER, r * C.TRIPLE_OUTER, a0, a1, even ? COL.trpA     : COL.trpB);
+  }
+
+  ctx.beginPath(); ctx.arc(cx, cy, r * C.BULL_OUTER, 0, Math.PI*2);
+  ctx.fillStyle = COL.bullOuter; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, r * C.BULL_INNER, 0, Math.PI*2);
+  ctx.fillStyle = COL.bullInner; ctx.fill();
+
+  ctx.strokeStyle = COL.wire;
+  for (let i = 0; i < 20; i++) {
+    const aRad = (i * 18 - 9 - 90) * Math.PI / 180;
+    ctx.beginPath(); ctx.lineWidth = 0.7;
+    ctx.moveTo(cx + r * C.BULL_OUTER   * Math.cos(aRad), cy + r * C.BULL_OUTER   * Math.sin(aRad));
+    ctx.lineTo(cx + r * C.DOUBLE_OUTER * Math.cos(aRad), cy + r * C.DOUBLE_OUTER * Math.sin(aRad));
+    ctx.stroke();
+  }
+  for (const frac of [C.BULL_OUTER, C.TRIPLE_INNER, C.TRIPLE_OUTER, C.DOUBLE_INNER, C.DOUBLE_OUTER]) {
+    ctx.beginPath(); ctx.lineWidth = frac === C.DOUBLE_OUTER ? 1.4 : 0.8;
+    ctx.arc(cx, cy, r * frac, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  const labelR   = r * C.DOUBLE_OUTER + r * 0.08;
+  const fontSize = Math.max(10, Math.round(r * 0.11));
+  ctx.fillStyle = COL.number;
+  ctx.font      = `bold ${fontSize}px 'Roboto Mono', monospace`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let i = 0; i < 20; i++) {
+    const aRad = (i * 18 - 90) * Math.PI / 180;
+    ctx.fillText(String(SEGMENT_ORDER[i]),
+      cx + labelR * Math.cos(aRad), cy + labelR * Math.sin(aRad));
+  }
+
+  const s = r * 0.025;
+  for (const m of game.markers) {
+    const mx = cx + m.pos[0] * r, my = cy + m.pos[1] * r;
+    ctx.strokeStyle = m.type === "Target" ? COL.markerTgt : COL.markerRes;
+    ctx.lineWidth   = 1.8;
+    ctx.beginPath(); ctx.moveTo(mx-s, my-s); ctx.lineTo(mx+s, my+s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx+s, my-s); ctx.lineTo(mx-s, my+s); ctx.stroke();
+  }
+
+  if (hoverPos) {
+    const { x, y } = hoverPos;
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth   = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(cx+x, 0);           ctx.lineTo(cx+x, canvas.height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,    cy+y);         ctx.lineTo(canvas.width, cy+y);  ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+// ── Zoom window ───────────────────────────────────────────────────────────
+function drawZoom(xDiff, yDiff) {
+  const { cx, cy, r } = boardParams();
+  const zs = zCanvas.width;
+  zCanvas.style.display = "block";
+  const zf = 4.5;
+  const sx = cx + xDiff, sy = cy + yDiff;
+  const zcx = zs / 2, zcy = zs / 2;
+  zCtx.clearRect(0, 0, zs, zs);
+  zCtx.save();
+  zCtx.beginPath(); zCtx.arc(zcx, zcy, zs/2 - 2, 0, Math.PI*2); zCtx.clip();
+  zCtx.setTransform(zf, 0, 0, zf, zcx - sx*zf, zcy - sy*zf);
+  zCtx.drawImage(canvas, 0, 0);
+  zCtx.restore();
+  zCtx.strokeStyle = "rgba(255,255,255,0.9)"; zCtx.lineWidth = 1.5;
+  const ch = 10;
+  zCtx.beginPath(); zCtx.moveTo(zcx-ch, zcy); zCtx.lineTo(zcx+ch, zcy); zCtx.stroke();
+  zCtx.beginPath(); zCtx.moveTo(zcx, zcy-ch); zCtx.lineTo(zcx, zcy+ch); zCtx.stroke();
+  zCtx.strokeStyle = "#666"; zCtx.lineWidth = 1.5;
+  zCtx.beginPath(); zCtx.arc(zcx, zcy, zs/2-1, 0, Math.PI*2); zCtx.stroke();
+  const dist = Math.sqrt(xDiff*xDiff + yDiff*yDiff);
+  const seg  = determineSegment(xDiff, yDiff);
+  const mod  = determineModifier(dist, r);
+  zCtx.fillStyle    = game.recordingTarget ? COL.markerTgt : COL.markerRes;
+  zCtx.font         = "bold 13px 'Roboto Mono', monospace";
+  zCtx.textAlign    = "right"; zCtx.textBaseline = "bottom";
+  zCtx.fillText(`${seg}${mod}`, zs-6, zs-4);
+}
+function hideZoom() { zCanvas.style.display = "none"; }
+
+// ── Event coords ──────────────────────────────────────────────────────────
+function eventToBoard(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width  / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const { cx, cy, r } = boardParams();
+  let clientX, clientY;
+  if (e.changedTouches && e.changedTouches.length > 0) {
+    clientX = e.changedTouches[0].clientX; clientY = e.changedTouches[0].clientY;
+  } else if (e.touches && e.touches.length > 0) {
+    clientX = e.touches[0].clientX; clientY = e.touches[0].clientY;
+  } else {
+    clientX = e.clientX; clientY = e.clientY;
+  }
+  const x = (clientX - rect.left) * scaleX;
+  const y = (clientY - rect.top)  * scaleY;
+  return { xDiff: x - cx, yDiff: y - cy, r };
+}
+
+// ── Hold-to-drag ──────────────────────────────────────────────────────────
+let holdTimer = null;
+const HOLD_MS = 250;
+
+function startHold(e) {
+  const { xDiff, yDiff } = eventToBoard(e);
+  holdTimer = setTimeout(() => {
+    isDragging = true;
+    drawBoard({ x: xDiff, y: yDiff });
+    drawZoom(xDiff, yDiff);
+  }, HOLD_MS);
+}
+function duringDrag(e) {
+  if (!isDragging) return;
+  e.preventDefault();
+  const { xDiff, yDiff } = eventToBoard(e);
+  drawBoard({ x: xDiff, y: yDiff });
+  drawZoom(xDiff, yDiff);
+}
+function endDrag(e) {
+  clearTimeout(holdTimer); holdTimer = null;
+  const was = isDragging; isDragging = false;
+  hideZoom(); drawBoard();
+  return was;
+}
+
+// ── Storage on this device ──────────────────────────────────────────────────
+// Keys include the script address, so a test copy and the real sheet never mix.
+const API_READY = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL);
+const KEY = "darts:" + (API_READY ? API_URL.split("/").slice(-2)[0].slice(-16) : "none") + ":";
+const memory = {};
+let storageWarned = false;
+function load(name, fallback) {
+  try {
+    const v = localStorage.getItem(KEY + name);
+    if (v !== null) return JSON.parse(v);
+  } catch (e) { /* fall through to memory */ }
+  return name in memory ? JSON.parse(memory[name]) : fallback;
+}
+function save(name, value) {
+  memory[name] = JSON.stringify(value);
+  try { localStorage.setItem(KEY + name, memory[name]); }
+  catch (e) {
+    if (!storageWarned) showToast("This browser isn't storing data: keep the page open");
+    storageWarned = true;
+  }
+}
+function newId() {
+  const b = crypto.getRandomValues(new Uint8Array(12));
+  return Date.now().toString(36) + "-" + Array.from(b, v => v.toString(16).padStart(2, "0")).join("");
+}
+function melbourneNow() {
+  const p = {};
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Australia/Melbourne", hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+}
+
+// ── Sessions and saving to the sheet ────────────────────────────────────────
+// Every throw goes into a queue on this device first and leaves it only once the sheet
+// confirms it. Sessions started offline get their number when the connection returns.
+let session = load("session", null);   // { sid, num, throws, lastAt }
+let flushing = false, syncError = "";
+
+function beginSession() {
+  session = { sid: newId(), num: null, throws: 0, lastAt: Date.now() };
+  save("session", session);
+}
+function setSessionNumber(sid, num) {
+  const nums = load("nums", {});
+  nums[sid] = num;
+  const keep = new Set(load("queue", []).map(q => q.sid).concat(session.sid));
+  Object.keys(nums).forEach(k => { if (!keep.has(k)) delete nums[k]; });
+  save("nums", nums);
+  if (session.sid === sid) { session.num = num; save("session", session); }
+}
+const markNumberUsed = num => save("usedMax", Math.max(num, load("usedMax", 0)));
+
+function queueThrow(row) {
+  const q = load("queue", []);
+  q.push({ id: newId(), sid: session.sid, row });
+  save("queue", q);
+  session.throws++; session.lastAt = Date.now();
+  save("session", session);
+  if (session.num !== null) markNumberUsed(session.num);
+  flush();
+}
+
+async function api(action, extra) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30000);
+  let data;
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",                   // plain-text body: Apps Script can't answer a CORS preflight
+      body: JSON.stringify(Object.assign({ action, passcode: load("pass", "") }, extra)),
+      signal: ctl.signal,
+    });
+    data = JSON.parse(await res.text());
+  } catch (e) {
+    throw new Error("Can't reach the sheet. Throws are kept on this device.");
+  } finally { clearTimeout(timer); }
+  if (!data.ok) {
+    if (data.error === "bad_passcode") {
+      save("pass", "");
+      openPassModal("That passcode wasn't accepted.");
+    }
+    throw new Error(data.error === "bad_passcode" ? "Passcode needed" : data.error);
+  }
+  return data;
+}
+
+async function assignNumber(sid) {
+  const { next } = await api("session");
+  const num = Math.max(next, load("usedMax", 0) + 1);
+  setSessionNumber(sid, num);
+  if (load("queue", []).some(q => q.sid === sid)) markNumberUsed(num);
+  return num;
+}
+
+async function flush() {
+  if (flushing || !API_READY || !load("pass", "")) { renderSync(); return; }
+  flushing = true; renderSync();
+  try {
+    for (;;) {
+      const q = load("queue", []);
+      if (!q.length) break;
+      const sid = q[0].sid;
+      const known = load("nums", {})[sid];
+      const num = known === undefined ? await assignNumber(sid) : known;
+      const batch = q.filter(i => i.sid === sid).slice(0, 50);
+      await api("append", { rows: batch.map(i => {
+        const values = i.row.slice(); values[15] = num;
+        return { id: i.id, values };
+      }) });
+      const sent = new Set(batch.map(i => i.id));
+      save("queue", load("queue", []).filter(i => !sent.has(i.id)));
+      syncError = ""; renderSync();
+    }
+    if (session.num === null) await assignNumber(session.sid);
+    syncError = "";
+  } catch (e) {
+    syncError = e.message;
+  }
+  flushing = false;
+  renderSync();
+  if (!syncError && (load("queue", []).length || session.num === null)) flush();
+}
+
+function renderSync() {
+  const b = document.getElementById("sync-btn"), n = load("queue", []).length;
+  let text, cls = "";
+  if (!API_READY)              { text = "Not connected"; cls = "warn"; }
+  else if (!load("pass", ""))  { text = n ? `Passcode (${n} waiting)` : "Passcode"; cls = "warn"; }
+  else if (n)                  { text = `↑ ${n} waiting`; cls = syncError ? "warn" : ""; }
+  else if (syncError)          { text = "Offline"; cls = "warn"; }
+  else                         { text = "✓ Saved"; cls = "good"; }
+  b.textContent = text; b.className = cls;
+  document.getElementById("session-num").textContent = session.num === null ? "—" : session.num;
+}
+function onSyncClick() {
+  if (!API_READY) showToast("Add the Apps Script address to index.html");
+  else if (!load("pass", "")) openPassModal("");
+  else { if (syncError) showToast(syncError); flush(); }
+}
+
+function openPassModal(msg) {
+  document.getElementById("pass-msg").textContent = msg ||
+    "Needed once on this device to save throws to the sheet.";
+  document.getElementById("pass-modal").classList.add("open");
+}
+function closePassModal() { document.getElementById("pass-modal").classList.remove("open"); }
+function savePass(e) {
+  e.preventDefault();
+  const el = document.getElementById("pass-input");
+  if (!el.value) return;
+  save("pass", el.value); el.value = ""; syncError = "";
+  closePassModal(); flush();
+}
+
+// ── Game on screen ──────────────────────────────────────────────────────────
+let game = load("game", null) || newGame();
+
+function commit() { save("game", game); render(); }
+
+function render() {
+  const comp = compOn(game), c = game.comp;
+  document.getElementById("mode-select").value = game.mode;
+  document.getElementById("prompt").textContent = game.prompt;
+  const rt = document.getElementById("result-text");
+  rt.textContent = game.resultText; rt.className = game.resultClass;
+  document.getElementById("stats-text").textContent = game.statsText;
+  document.getElementById("comp-bar").classList.toggle("active", comp);
+  document.getElementById("comp-actions").classList.toggle("active", comp);
+  document.getElementById("no-score-btn").disabled = !canNoScore(game);
+
+  if (comp) for (let i = 0; i < 2; i++) {
+    document.getElementById(`player-name-${i}`).textContent  = c.names[i];
+    document.getElementById(`player-score-${i}`).textContent = c.scores[i];
+    document.getElementById(`score-card-${i}`).classList.toggle("active-player", i === c.turn);
+    document.getElementById(`pips-${i}`).querySelectorAll(".pip").forEach((pip, n) =>
+      pip.classList.toggle("thrown", i === c.turn && n < c.dartCount));
+  }
+
+  const b = comp && game.bust;
+  document.getElementById("bust-modal").classList.toggle("open", !!b);
+  if (b) {
+    document.getElementById("bust-info").textContent = `${c.names[b.player]} busted! Choose how to proceed:`;
+    document.getElementById("bust-reset-score").textContent = b.turnStart;
+    document.getElementById("bust-keep-score").textContent  = b.before;
+    document.getElementById("bust-keep-next").textContent   = b.lastDart ? "end turn" : "continue";
+  }
+
+  const w = comp && game.winner;
+  document.getElementById("winner-overlay").classList.toggle("open", !!w);
+  if (w) {
+    document.getElementById("winner-title").textContent = `🎯 ${w.name} wins!`;
+    document.getElementById("winner-stats").replaceChildren(...[0, 1].map(i => {
+      const row = document.createElement("div"); row.className = "winner-stat-row";
+      const a = document.createElement("span"), s = document.createElement("span");
+      a.textContent = w.names[i];
+      s.textContent = `${w.avgs[i]} pts/dart avg  (${w.throws[i]} darts)`;
+      row.append(a, s);
+      return row;
+    }));
+  }
+  drawBoard();
+}
+
+function handleTap(e) {
+  const { xDiff, yDiff, r } = eventToBoard(e);
+  const row = applyTap(game, {
+    xDiff, yDiff, r, name: document.getElementById("name-input").value, now: melbourneNow() });
+  commit();
+  if (row) queueThrow(row);
+}
+
+function bustChoice(choice) {
+  applyBustChoice(game, choice);
+  commit();
+  showToast(choice === "reset" ? "Score reset to turn start" : "Keeping score");
+}
+function switchPlayer() { if (applySwitch(game)) { commit(); showToast("Player switched"); } }
+function noScore() {
+  if (!applyNoScore(game)) { showToast("Nothing to undo"); return; }
+  commit();
+  showToast("Score reversed — dart still recorded");
+}
+
+function onModeChange(val) {
+  if (val === "Competition") { document.getElementById("comp-modal").classList.add("open"); return; }
+  setPlainMode(val);
+}
+function setPlainMode(val) {
+  game.mode = val; game.comp = game.last = game.bust = game.winner = null;
+  game.prompt = game.recordingTarget ? "Tap board: set Target" : "Tap board: set Result";
+  commit();
+}
+function cancelCompSetup() {
+  document.getElementById("comp-modal").classList.remove("open");
+  setPlainMode("RTW");
+}
+function startCompetition() {
+  const val = id => document.getElementById(id).value.trim();
+  const target = parseInt(val("comp-target"), 10);
+  startComp(game, [val("comp-name1") || "Player 1", val("comp-name2") || "Player 2"],
+            target > 0 ? target : 501);
+  document.getElementById("comp-modal").classList.remove("open");
+  commit();
+  showToast(`Game on! ${game.comp.names[0]} goes first`);
+}
+
+function resetSession() {
+  game = newGame();
+  beginSession();
+  commit();
+  flush();
+  showToast("New session started");
+}
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ── Bind events ─────────────────────────────────────────────────────────────
+canvas.addEventListener("mousedown",  startHold);
+canvas.addEventListener("mousemove",  duringDrag);
+canvas.addEventListener("mouseup",   (e) => { endDrag(e); handleTap(e); });
+canvas.addEventListener("mouseleave", endDrag);
+canvas.addEventListener("touchstart", (e) => { e.preventDefault(); startHold(e); },  { passive: false });
+canvas.addEventListener("touchmove",  (e) => { e.preventDefault(); duringDrag(e); }, { passive: false });
+canvas.addEventListener("touchend",   (e) => { e.preventDefault(); endDrag(e); handleTap(e); }, { passive: false });
+
+function setupZoomCanvas() {
+  const size = Math.round(canvas.parentElement.clientWidth * 0.28);
+  zCanvas.width  = size; zCanvas.height = size;
+  zCanvas.style.width  = size + "px"; zCanvas.style.height = size + "px";
+}
+window.addEventListener("resize", () => { resizeCanvas(); setupZoomCanvas(); });
+window.addEventListener("online", flush);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(); });
+setInterval(() => { if (load("queue", []).length || session.num === null) flush(); }, 30000);
+
+const nameInput = document.getElementById("name-input");
+nameInput.value = load("name", nameInput.value);
+nameInput.addEventListener("change", () => save("name", nameInput.value));
+
+// ── Start ───────────────────────────────────────────────────────────────────
+if (!session || Date.now() - session.lastAt > NEW_SESSION_AFTER_HOURS * 3600000) {
+  game = newGame();
+  beginSession();
+}
+resizeCanvas();
+setupZoomCanvas();
+commit();
+if (API_READY && !load("pass", "")) openPassModal("");
+flush();
+</script>
+</body>
+</html>
