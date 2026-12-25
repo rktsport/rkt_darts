@@ -559,6 +559,7 @@
     height: calc(42 * var(--s)); padding: 0 calc(2.6 * var(--w));
     font-size: min(calc(16 * var(--s)), calc(3.4 * var(--w)));
   }
+  #next-btn { min-width: calc(3ch + 5.2 * var(--w) + 2px); }   /* same width for 5, 15 and T20 */
   #session-label, #sync-btn { font-size: min(calc(15 * var(--s)), calc(3 * var(--w))); }
   @media (max-width: 440px) {
     .bar-row .target-btn, #close-btn { font-size: min(calc(16 * var(--s)), calc(4.05 * var(--w))); }
@@ -658,7 +659,7 @@
   <div class="bar-row">
     <span id="session-label"><span class="wide">Session: </span><span class="narrow">#</span><span id="session-num">—</span></span>
     <button id="sync-btn" onclick="onSyncClick()"></button>
-    <button class="bar-btn target-btn" onclick="setTarget('T20')" title="Set target to treble 20">T20</button>
+    <button class="bar-btn target-btn" id="next-btn" onclick="setTarget(shortcutTarget())">T20</button>
     <button class="bar-btn target-btn" onclick="setTarget('BULL')" title="Set target to the bull">BULL</button>
     <button id="close-btn" onclick="resetSession()">NEW SESSION</button>
   </div>
@@ -950,6 +951,7 @@ function newGame(mode) {
     shots: 0, hits: 0, points: 0, doubles: 0, triples: 0, misses: 0, bulls: 0, socks: 0,
     cmShots: 0, xCm: 0, yCm: 0, missCm: 0,
     set: { throws: [], closed: false },   // the three boxes at the bottom
+    rtw: {},                              // next number round the world, by player name
     comp: null, last: null, bust: null, winner: null,
     prompt: "Tap board: set Target", resultText: "—", resultClass: "", statsText: "",
   };
@@ -964,6 +966,10 @@ function spotLabel(seg, mod) {
   if (mod === "M") return "MISS";
   return (mod === "S" ? "" : mod) + seg;
 }
+
+// Round the world: one more than the number last aimed at and hit. After 20 or bull, back to 1.
+const playerKey = name => name.trim().toLowerCase() || "unknown";
+const rtwNext = (g, name) => g.rtw[playerKey(name)] || 1;
 
 const compOn = g => !!g.comp && g.mode === "Competition";
 // Players are listed in throwing order. Head to head, each has their own score; in 2 v 2
@@ -1043,6 +1049,7 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
   else if (mod === "M") g.misses++;
   const hit = isHit(t.seg, t.mod, seg, mod);
   if (hit) g.hits++;
+  if (hit && g.mode === "RTW") g.rtw[playerKey(name)] = isBull(t.mod) || t.seg === 20 ? 1 : t.seg + 1;
 
   const xMiss = spot.cmX - t.cmX, yMiss = spot.cmY - t.cmY;
   const miss = Math.sqrt(xMiss * xMiss + yMiss * yMiss);
@@ -1558,6 +1565,9 @@ function render() {
   if (document.body.classList.toggle("comp", comp) !== wasComp) {
     wasComp = comp; resizeCanvas(); setupZoomCanvas();   // fullscreen board makes room for the scores
   }
+  const next = shortcutTarget(), nextBtn = document.getElementById("next-btn");
+  nextBtn.textContent = game.mode === "RTW" ? "→" + next : next;
+  nextBtn.title = `Set target to ${next}`; nextBtn.setAttribute("aria-label", nextBtn.title);
   document.getElementById("no-score-btn").disabled = !canNoScore(game);
 
   if (comp) { renderScores(c); renderFinish(c); }
@@ -1635,6 +1645,8 @@ function handleTap(e) {
   if (row) queueThrow(row);
 }
 
+// First target button: the next number in RTW, otherwise T20
+const shortcutTarget = () => game.mode === "RTW" ? String(rtwNext(game, document.getElementById("name-input").value)) : "T20";
 function setTarget(which) {
   if (applyPresetTarget(game, which, boardParams().r)) commit();
 }
@@ -2231,7 +2243,7 @@ setInterval(() => { if (load("queue", []).length || session.num === null) flush(
 
 const nameInput = document.getElementById("name-input");
 nameInput.value = load("name", nameInput.value);
-nameInput.addEventListener("change", () => save("name", nameInput.value));
+nameInput.addEventListener("change", () => { save("name", nameInput.value); render(); });
 
 // ── Start ───────────────────────────────────────────────────────────────────
 if (!session || Date.now() - session.lastAt > NEW_SESSION_AFTER_HOURS * 3600000) {
