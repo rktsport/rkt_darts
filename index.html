@@ -498,16 +498,22 @@
   .rp-ramp { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: 11px; }
   .rp-ramp i { width: 70px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #224a74, #78b8f2, #ecf6ff); }
   .rp-chart { display: flex; gap: 6px; padding-top: 8px; }
-  .rp-axis { height: 110px; min-width: 32px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 10px; line-height: 1; color: var(--text-dim); }
+  .rp-axis { height: 84px; min-width: 32px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 10px; line-height: 1; color: var(--text-dim); }
   .rp-axis span { transform: translateY(-5px); } .rp-axis span:last-child { transform: translateY(3px); }
-  .rp-cols { flex: 1; min-width: 0; display: flex; gap: 2px; }
+  .rp-cols { flex: 1; min-width: 0; max-width: 640px; display: flex; gap: 1px; }
   .rp-col { flex: 1; min-width: 0; background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--font); color: var(--text-dim); }
   .rp-col:disabled { cursor: default; }
-  .rp-plot { height: 110px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #55555c;
+  .rp-plot { height: 84px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #55555c;
     background: linear-gradient(#3a3a40, #3a3a40) 0 0 / 100% 1px no-repeat, linear-gradient(#3a3a40, #3a3a40) 0 50% / 100% 1px no-repeat; }
   .rp-plot i { width: 100%; max-width: 24px; background: #4f97d8; border-radius: 4px 4px 0 0; }
-  .rp-col:hover:not(:disabled) .rp-plot i, .rp-col.on .rp-plot i { background: #a9d3fa; }
-  .rp-x { display: block; font-size: 10px; padding: 6px 0; }
+  .rp-col:hover:not(:disabled) .rp-plot i, .rp-col.on .rp-plot i { filter: brightness(1.3); }
+  .rp-x { display: block; font-size: 10px; padding: 4px 0 2px; }
+  .rp-n { display: block; font-size: 9px; line-height: 11px; color: var(--text-dim); opacity: 0.85; }
+  .rp-chart + h3, .rp-chart + .rp-head h3 { margin-top: 8px; }
+  @media (max-width: 480px) {                   /* no room for 3 digits side by side: turn them */
+    .long .rp-n { writing-mode: vertical-rl; margin: 0 auto; height: 24px; }
+    .rp-n { font-size: 8px; }
+  }
   .rp-col.on .rp-x { color: var(--text); font-weight: 700; background: var(--surface2); border-radius: 0 0 4px 4px; }
   .rp-col:focus-visible, .rp-toggles button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .rp-more { margin-top: 12px; color: var(--text-dim); font-size: 12px; }
@@ -714,16 +720,17 @@
     </div>
     <section class="rp-card">
       <h2>By number</h2>
-      <p class="rp-note">Tap a number for its detail.</p>
+      <p class="rp-note">Tap a number for its detail. The small figure under each number is how many darts.
+        In the coloured charts, red is your lowest number and green your highest.</p>
       <div class="rp-head"><h3>Darts</h3>
         <div class="rp-toggles" id="rp-freq-mode">
           <button type="button" value="aimed" onclick="setFreq('aimed')">Aimed at</button>
           <button type="button" value="landed" onclick="setFreq('landed')">Landed on</button>
         </div></div>
       <div class="rp-chart" id="rp-freq"></div>
-      <h3>Accuracy when aiming at it</h3>
+      <h3>Accuracy</h3>
       <div class="rp-chart" id="rp-acc"></div>
-      <h3>Average score per dart when aiming at it</h3>
+      <h3>Average score per dart</h3>
       <div class="rp-chart" id="rp-avg"></div>
       <details class="rp-more"><summary>Show as a table</summary><div class="rp-scroll"><table id="rp-number-table"></table></div></details>
     </section>
@@ -738,8 +745,10 @@
             <div class="rp-toggles">
               <button type="button" data-layer="targets" aria-pressed="true" onclick="toggleLayer('targets')"><i class="k-t">✕</i>Targets</button>
               <button type="button" data-layer="results" aria-pressed="true" onclick="toggleLayer('results')"><i class="k-r">●</i>Results</button>
+              <button type="button" id="rp-zoom" aria-pressed="true" onclick="toggleZoom()">Zoom</button>
             </div>
             <canvas id="rp-detail-board" class="rp-canvas" role="img" aria-label="Dartboard showing throws at this number"></canvas>
+            <p class="rp-note" id="rp-shift"></p>
           </div>
           <div><h3>What was hit</h3><div id="rp-hits"></div></div>
         </div>
@@ -1596,6 +1605,35 @@ function summarise(list) {
   };
 }
 
+// Average target to average result, in cm. Opposite misses cancel, so this is
+// usually shorter than the average miss.
+function averageShift(list) {
+  const p = list.filter(t => t.miss !== null);
+  if (!p.length) return null;
+  const mean = f => p.reduce((a, t) => a + f(t), 0) / p.length;
+  const s = { tx: mean(t => t.t.x), ty: mean(t => t.t.y), hx: mean(t => t.h.x), hy: mean(t => t.h.y),
+              miss: mean(t => t.miss) };
+  s.dx = s.hx - s.tx; s.dy = s.hy - s.ty; s.len = Math.hypot(s.dx, s.dy);
+  return s;
+}
+function shiftText(s) {
+  const part = (v, pos, neg) => Math.abs(v) < 0.05 ? "" : `${Math.abs(v).toFixed(1)}cm ${v > 0 ? pos : neg}`;
+  const way = [part(s.dx, "right", "left"), part(s.dy, "high", "low")].filter(Boolean).join(", ");
+  return way ? `On average you land ${way} of the target.` : "On average you land right on the target.";
+}
+// Square area (centre and half-width in cm) holding every throw, target and the miss circle.
+const FULL_VIEW = { x: 0, y: 0, half: BOARD_RADIUS_CM / 0.86 };
+function zoomView(list, s) {
+  if (!s) return FULL_VIEW;
+  const p = list.filter(t => t.miss !== null);
+  const xs = p.flatMap(t => [t.t.x, t.h.x]).concat(s.tx - s.miss, s.tx + s.miss);
+  const ys = p.flatMap(t => [t.t.y, t.h.y]).concat(s.ty - s.miss, s.ty + s.miss);
+  const lim = a => a.reduce(([lo, hi], v) => [Math.min(lo, v), Math.max(hi, v)], [Infinity, -Infinity]);
+  const [x0, x1] = lim(xs), [y0, y1] = lim(ys);
+  const half = Math.max(4, Math.max(x1 - x0, y1 - y0) / 2 * 1.12);
+  return half >= FULL_VIEW.half * 0.9 ? FULL_VIEW : { x: (x0 + x1) / 2, y: (y0 + y1) / 2, half };
+}
+
 function filterThrows(list, f) {
   return list.filter(t => (!f.player || t.player === f.player) &&
     (!f.from || (t.date && t.date >= f.from)) && (!f.to || (t.date && t.date <= f.to)) &&
@@ -1609,7 +1647,7 @@ function groupBy(list, f) {
 
 // ── REPORT: state and loading ───────────────────────────────────────────────
 const report = {
-  open: false, loading: false, data: null, number: null, freq: "aimed",
+  open: false, loading: false, data: null, number: null, freq: "aimed", zoom: true,
   show: { targets: true, results: true }, filter: { player: "", from: "", to: "", sessions: new Set() },
 };
 const $ = id => document.getElementById(id);
@@ -1730,8 +1768,19 @@ function niceMax(v) {
   const p = Math.pow(10, Math.floor(Math.log10(v)));
   return [1, 2, 4, 5, 10].map(m => m * p).find(m => m >= v);
 }
-function columnChart(el, stats, value, format, max) {
+// Red (lowest) through amber to green (highest). Bar height shows the value too.
+const SCORE_RAMP = [[214, 80, 74], [226, 178, 62], [76, 178, 104]];
+function rampColour(ramp, t) {
+  const k = Math.max(0, Math.min(1.999, t * 2)), i = Math.floor(k), f = k - i;
+  return ramp[i].map((v, j) => v + (ramp[i + 1][j] - v) * f);
+}
+const shortCount = n => n < 1000 ? String(n) : (n / 1000).toFixed(n < 9950 ? 1 : 0) + "k";
+function columnChart(el, stats, value, format, max, count, heat) {
   const vals = stats.map(value), top = max || niceMax(Math.max(...vals.map(v => v || 0)));
+  const known = vals.filter(v => v !== null), lo = Math.min(...known), hi = Math.max(...known);
+  const colour = v => !heat || v === null ? ""
+    : `rgb(${rampColour(SCORE_RAMP, hi > lo ? (v - lo) / (hi - lo) : 0.5).map(Math.round).join()})`;
+  el.classList.toggle("long", stats.some(s => count(s) >= 100));
   const axis = v => Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1);
   el.replaceChildren(
     h("div", { className: "rp-axis", "aria-hidden": "true" }, ...[top, top / 2, 0].map(v =>
@@ -1740,8 +1789,9 @@ function columnChart(el, stats, value, format, max) {
       const v = vals[i], tip = `${s.key === "Bull" || s.key === "Miss" ? s.key : "Number " + s.key}: ${v === null ? "no throws aimed here" : format(v, s)}`;
       const b = h("button", { type: "button", className: "rp-col" + (report.number === s.key ? " on" : ""),
         "aria-label": tip, disabled: s.key === "Miss", onclick: () => pickNumber(s.key) },
-        h("span", { className: "rp-plot" }, h("i", { style: { height: (v || 0) / top * 100 + "%" } })),
-        h("span", { className: "rp-x" }, s.key === "Bull" ? "B" : s.key === "Miss" ? "M" : s.key));
+        h("span", { className: "rp-plot" }, h("i", { style: { height: (v || 0) / top * 100 + "%", background: colour(v) } })),
+        h("span", { className: "rp-x" }, s.key === "Bull" ? "B" : s.key === "Miss" ? "M" : s.key),
+        h("span", { className: "rp-n" }, shortCount(count(s))));
       return tipOn(b, tip);
     })));
 }
@@ -1750,9 +1800,9 @@ function renderNumbers() {
   document.querySelectorAll("#rp-freq-mode button").forEach(b =>
     b.setAttribute("aria-pressed", String(b.value === report.freq)));
   columnChart($("rp-freq"), landed ? all : stats, s => landed ? s.landed : s.n,
-    v => plural(v, "dart") + (landed ? " landed here" : " aimed here"));
-  columnChart($("rp-acc"), stats, s => s.accuracy, (v, s) => `${fmt.pct(v)} of ${plural(s.n, "dart")}`, 100);
-  columnChart($("rp-avg"), stats, s => s.perDart, (v, s) => `${fmt.dart(v)} per dart from ${plural(s.n, "dart")}`);
+    v => plural(v, "dart") + (landed ? " landed here" : " aimed here"), 0, s => landed ? s.landed : s.n);
+  columnChart($("rp-acc"), stats, s => s.accuracy, (v, s) => `${fmt.pct(v)} of ${plural(s.n, "dart")}`, 100, s => s.n, true);
+  columnChart($("rp-avg"), stats, s => s.perDart, (v, s) => `${fmt.dart(v)} per dart from ${plural(s.n, "dart")}`, 0, s => s.n, true);
   fillTable($("rp-number-table"), ["Number", "Aimed at", "Landed on", "Accuracy", "Avg score", "Avg miss"],
     all.filter(s => s.n || s.landed).map(s => [s.key === "Miss" ? "Off board" : s.key, s.n, s.landed,
       fmt.pct(s.accuracy), fmt.dart(s.perDart), fmt.cm(s.miss)]));
@@ -1784,6 +1834,11 @@ function renderDetail() {
   renderTiles($("rp-detail-tiles"), summarise(list));
   $("rp-detail-none").hidden = !!list.length;
   $("rp-detail-body").hidden = !list.length;
+  const s = averageShift(list);
+  $("rp-shift").hidden = !s;
+  if (s) $("rp-shift").replaceChildren(h("b", {}, shiftText(s)),
+    ` The arrow is ${fmt.cm(s.len)} long. The dashed circle is your average miss of ${fmt.cm(s.miss)}, ` +
+    "which is bigger because misses in opposite directions cancel out in the arrow.");
   const hits = [...groupBy(list, t => t.h.key)].sort((a, b) => b[1].length - a[1].length);
   const top = hits.length ? hits[0][1].length : 1;
   $("rp-hits").replaceChildren(...hits.map(([k, ts]) => {
@@ -1798,16 +1853,17 @@ function renderDetail() {
 }
 
 // ── REPORT: boards ──────────────────────────────────────────────────────────
-function boardBase(cv) {
+function boardBase(cv, area = FULL_VIEW) {
   const size = cv.clientWidth, dpr = window.devicePixelRatio || 1;
   if (!size) return null;
   cv.width = cv.height = Math.round(size * dpr);
   const g = cv.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const b = { g, size, c: size / 2, r: size / 2 * 0.86 };
+  const k = size / 2 / area.half;               // pixels per cm
+  const b = { g, size, x: size / 2 - area.x * k, y: size / 2 + area.y * k, r: BOARD_RADIUS_CM * k };
   const ring = (inner, outer, i, col) => {
     const a = (i * 18 - 99) * Math.PI / 180, z = a + Math.PI / 10;
-    g.beginPath(); g.arc(b.c, b.c, b.r * outer, a, z); g.arc(b.c, b.c, b.r * inner, z, a, true);
+    g.beginPath(); g.arc(b.x, b.y, b.r * outer, a, z); g.arc(b.x, b.y, b.r * inner, z, a, true);
     g.fillStyle = col; g.fill();
   };
   for (let i = 0; i < 20; i++) {                // quiet greys so the throws stand out
@@ -1815,22 +1871,41 @@ function boardBase(cv) {
     ring(C.TRIPLE_INNER, C.TRIPLE_OUTER, i, i % 2 ? "#3a3a41" : "#46464e");
     ring(C.DOUBLE_INNER, 1, i, i % 2 ? "#3a3a41" : "#46464e");
   }
-  g.beginPath(); g.arc(b.c, b.c, b.r * C.BULL_OUTER, 0, 7); g.fillStyle = "#3a3a41"; g.fill();
+  g.beginPath(); g.arc(b.x, b.y, b.r * C.BULL_OUTER, 0, 7); g.fillStyle = "#3a3a41"; g.fill();
   g.fillStyle = "#8c939a"; g.textAlign = "center"; g.textBaseline = "middle";
   g.font = `600 ${Math.max(10, Math.round(size * 0.032))}px 'Roboto Mono', monospace`;
   SEGMENT_ORDER.forEach((n, i) => { const a = i * 18 * Math.PI / 180;
-    g.fillText(n, b.c + Math.sin(a) * b.r * 1.09, b.c - Math.cos(a) * b.r * 1.09); });
+    for (const f of [1.09, 0.79, 0.35]) {       // when zoomed, use the first spot that is in view
+      const x = b.x + Math.sin(a) * b.r * f, y = b.y - Math.cos(a) * b.r * f;
+      if (Math.min(x, y, size - x, size - y) > 9) { g.fillText(n, x, y); break; }
+    } });
   return b;
 }
 function boardWires(b) {
   const g = b.g; g.strokeStyle = "rgba(150,155,170,0.35)"; g.lineWidth = 0.7;
   [C.BULL_INNER, C.BULL_OUTER, C.TRIPLE_INNER, C.TRIPLE_OUTER, C.DOUBLE_INNER, 1].forEach(f => {
-    g.beginPath(); g.arc(b.c, b.c, b.r * f, 0, 7); g.stroke(); });
+    g.beginPath(); g.arc(b.x, b.y, b.r * f, 0, 7); g.stroke(); });
 }
-const place = (b, s) => [b.c + s.x / BOARD_RADIUS_CM * b.r, b.c - s.y / BOARD_RADIUS_CM * b.r];
+const place = (b, s) => [b.x + s.x / BOARD_RADIUS_CM * b.r, b.y - s.y / BOARD_RADIUS_CM * b.r];
 
-function drawThrows(cv, list, show) {
-  const b = boardBase(cv); if (!b) return;
+function drawShift(b, s) {
+  const g = b.g, [x0, y0] = place(b, { x: s.tx, y: s.ty }), [x1, y1] = place(b, { x: s.hx, y: s.hy });
+  const len = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), head = Math.min(13, len);
+  g.save();
+  g.beginPath(); g.arc(x0, y0, s.miss / BOARD_RADIUS_CM * b.r, 0, 7);
+  g.setLineDash([5, 5]); g.lineWidth = 1.3; g.strokeStyle = "rgba(255,255,255,0.6)"; g.stroke();
+  g.setLineDash([]); g.lineCap = "round"; g.lineJoin = "round";
+  const path = () => {
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1);
+    [-0.5, 0.5].forEach(q => { g.moveTo(x1, y1); g.lineTo(x1 - head * Math.cos(a + q), y1 - head * Math.sin(a + q)); });
+    g.stroke();
+  };
+  g.strokeStyle = "#0f0f11"; g.lineWidth = 8; path();   // dark edge keeps it clear of the dots
+  g.strokeStyle = "#ffffff"; g.lineWidth = 3.5; path();
+  g.restore();
+}
+function drawThrows(cv, list, show, shift, area) {
+  const b = boardBase(cv, area); if (!b) return;
   boardWires(b);
   const g = b.g, marks = [], busy = list.length > 400;
   if (show.results) list.forEach(t => { if (t.h.x === null) return;
@@ -1845,6 +1920,7 @@ function drawThrows(cv, list, show) {
     g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
   });
   g.globalAlpha = 1;
+  if (shift) drawShift(b, shift);
   cv.onpointermove = cv.onclick = e => {
     const rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top;
     let best = null, d = 14;
@@ -1857,8 +1933,7 @@ function drawThrows(cv, list, show) {
 
 const HEAT = [[34, 74, 116], [120, 184, 242], [236, 246, 255]];   // one hue, dark to light
 function heatColour(t) {
-  const k = Math.min(1.999, t * 2), i = Math.floor(k), f = k - i;
-  return HEAT[i].map((v, j) => v + (HEAT[i + 1][j] - v) * f);
+  return rampColour(HEAT, t);
 }
 function drawHeat(cv, list) {
   const b = boardBase(cv); if (!b) return;
@@ -1877,7 +1952,7 @@ function drawHeat(cv, list) {
       img.data.set([c[0], c[1], c[2], t < 0.02 ? 0 : Math.min(1, 0.25 + Math.sqrt(t)) * 235], i * 4); });
     og.putImageData(img, 0, 0);
     const w = b.r * span;
-    b.g.imageSmoothingEnabled = true; b.g.drawImage(off, b.c - w, b.c - w, w * 2, w * 2);
+    b.g.imageSmoothingEnabled = true; b.g.drawImage(off, b.x - w, b.y - w, w * 2, w * 2);
   }
   boardWires(b);
 }
@@ -1885,7 +1960,15 @@ function drawReportBoards() {
   if (!report.open || !view.length) return;
   drawThrows($("rp-board"), view, report.show);
   drawHeat($("rp-heat"), view);
-  if (report.number) drawThrows($("rp-detail-board"), view.filter(t => t.t.key === report.number), report.show);
+  if (report.number) {
+    const list = view.filter(t => t.t.key === report.number), s = averageShift(list);
+    drawThrows($("rp-detail-board"), list, report.show, s, report.zoom ? zoomView(list, s) : FULL_VIEW);
+  }
+}
+function toggleZoom() {
+  report.zoom = !report.zoom;
+  $("rp-zoom").setAttribute("aria-pressed", String(report.zoom));
+  drawReportBoards();
 }
 function toggleLayer(name) {
   report.show[name] = !report.show[name];
