@@ -374,27 +374,21 @@
     font-family: var(--font); font-size: 13px; padding: 7px 10px;
   }
   .target-btn { color: #fae040; border-color: rgba(250,224,64,0.45); font-weight: 600; }
-  .bar-row .target-btn, #close-btn { font-size: 16px; font-weight: 600; padding: 11px 16px; white-space: nowrap; margin-left: 0; }
+  .bar-row .target-btn, #close-btn { font-weight: 600; white-space: nowrap; margin-left: 0; }
   @media (max-width: 440px) {
     #session-label .wide { display: none; }
     #session-label .narrow { display: inline; }
     .bar-row { gap: 6px; }
     #sync-btn .wide { display: none; }
-    #session-label, #sync-btn { font-size: 14px; }
-    .bar-row .target-btn, #close-btn { font-size: 15px; padding: 11px 10px; }
     .bar-row input[type="text"], .bar-row select { padding: 7px 6px; }
-  }
-
-  @media (max-width: 380px) {
-    .bar-row .target-btn, #close-btn { font-size: 13px; padding: 11px 9px; }
   }
 
   /* ── This set of three, and the session averages ── */
   :root { --board: min(560px, 96vw); }
   #board-wrap { width: var(--board); }
   #throw-boxes {
-    width: max(var(--board), min(96vw, 360px)); height: 124px;
-    display: grid; grid-template-columns: 1fr 1fr 1fr 1.45fr; gap: 8px;
+    width: max(var(--board), min(96vw, 360px));
+    display: grid; gap: 8px;
   }
   #averages {
     background: var(--surface); border-radius: 10px; padding: 8px 14px; min-width: 0;
@@ -402,14 +396,12 @@
   }
   #averages div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
   #averages div + div { border-top: 1px solid #3a3a40; padding-top: 5px; }
-  #averages span { font-size: 14px; color: var(--text-dim); }
-  #averages b { font-size: 23px; line-height: 1.1; }
+  #averages span { color: var(--text-dim); }
+  #averages b { line-height: 1.1; }
   #result-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 480px) {
     #averages { padding: 7px 8px; }
-    #averages span { font-size: 12px; }
-    #averages b { font-size: 18px; }
-    #throw-boxes { height: 104px; gap: 6px; }
+    #throw-boxes { gap: 6px; }
   }
   .throw-box {
     min-width: 0; border-radius: 10px; padding: 9px 2px;
@@ -419,17 +411,13 @@
   .throw-box:nth-child(1) { --box: #78b8f2; }
   .throw-box:nth-child(2) { --box: #ffa94d; }
   .throw-box:nth-child(3) { --box: #d0a5ff; }
-  .throw-box span { font-size: 14px; font-weight: 600; min-height: 18px; }
-  .throw-box b { font-size: 36px; line-height: 1; }
-  @media (max-width: 480px) {
-    .throw-box span { font-size: 11px; min-height: 14px; }
-    .throw-box b { font-size: 27px; }
-  }
+  .throw-box span { font-weight: 600; }
+  .throw-box b { line-height: 1; }
   .throw-box.empty { background: transparent; color: var(--box); opacity: 0.45; }
 
   /* ── Fullscreen: size the board to the space left over ── */
-  .fs { --board: min(96vw, max(260px, calc(100dvh - 295px))); }
-  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 450px))); }
+  .fs { --board: min(96vw, max(260px, calc(100dvh - 290px))); }
+  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 447px))); }
 
   /* ── Saving status ── */
   #sync-btn {
@@ -554,6 +542,46 @@
   #rp-tip { display: none; position: fixed; z-index: 260; max-width: 90vw; padding: 7px 10px; pointer-events: none;
     background: #0f0f11; color: var(--text); border: 1px solid #55555c; border-radius: 6px; font-size: 12px; }
 
+  /* ── Fill the height the board leaves free ──
+     --s is one "design pixel": the spare height divided by the design height of the panels.
+     --w is 1% of the panel width, used to stop text outgrowing its box sideways. */
+  body { --w: calc(min(560px, 100vw - 20px) / 100);
+         --s: clamp(0.85px, calc((100dvh - var(--board) - 74px) / 216), 2.2px); }
+  body.comp { --s: clamp(0.85px, calc((100dvh - var(--board) - 107px) / 340), 2.2px); }
+  body.report, body.report.comp { --s: 1px; }
+
+  .bar-row input[type="text"], .bar-row select, #fs-btn { height: calc(38 * var(--s)); padding-top: 0; padding-bottom: 0; }
+  .bar-row label, .bar-row input[type="text"], .bar-row select, #fs-btn { font-size: min(calc(13 * var(--s)), calc(3.5 * var(--w))); }
+  .bar-row .target-btn, #close-btn {
+    height: calc(42 * var(--s)); padding: 0 calc(2.6 * var(--w));
+    font-size: min(calc(16 * var(--s)), calc(3.4 * var(--w)));
+  }
+  #session-label, #sync-btn { font-size: min(calc(15 * var(--s)), calc(3 * var(--w))); }
+  @media (max-width: 440px) {
+    .bar-row .target-btn, #close-btn { font-size: min(calc(16 * var(--s)), calc(4.05 * var(--w))); }
+    #session-label, #sync-btn { font-size: min(calc(15 * var(--s)), calc(3.75 * var(--w))); }
+  }
+
+  #prompt { align-self: center; }
+  .score-card { height: calc(90 * var(--s)); padding: 0 14px; display: flex; flex-direction: column; justify-content: center; }
+  .score-card .player-name { font-size: min(calc(11 * var(--s)), calc(3.6 * var(--w))); }
+  .score-card .player-score { font-size: min(calc(32 * var(--s)), calc(14 * var(--w))); }
+  .score-card .dart-pips { height: calc(8 * var(--s)); }
+  .dart-pips .pip { width: calc(8 * var(--s)); height: calc(8 * var(--s)); }
+  .comp-btn { height: calc(34 * var(--s)); padding: 0 6px; font-size: min(calc(12 * var(--s)), calc(4 * var(--w))); }
+
+  #throw-boxes { height: calc(136 * var(--s)); grid-template-columns: 1fr 1fr 1fr 1.55fr; }
+  .throw-box span { font-size: min(calc(14 * var(--s)), calc(2.85 * var(--w))); min-height: 1.3em; }
+  .throw-box b { font-size: min(calc(36 * var(--s)), calc(7.3 * var(--w))); }
+  #averages { container: averages / size; }
+  #averages span { font-size: min(calc(13 * var(--s)), calc(2.9 * var(--w))); }
+  #averages b { font-size: min(calc(21 * var(--s)), calc(4.7 * var(--w))); }
+  #averages div + div { padding-top: calc(3 * var(--s)); }
+  @container averages (max-aspect-ratio: 3/5) {   /* tall and narrow: label above a bigger value */
+    #averages div { flex-direction: column; align-items: flex-start; gap: 2px; }
+    #averages b { font-size: min(calc(20 * var(--s)), calc(7 * var(--w))); }
+  }
+
   /* ── Toast ── */
   #toast {
     position: fixed;
@@ -643,6 +671,7 @@
   <div id="averages">
     <div><span>Points</span><b id="avg-points">–</b></div>
     <div><span>Visit</span><b id="avg-visit">–</b></div>
+    <div><span>Accuracy</span><b id="avg-acc">–</b></div>
     <div><span>Miss</span><b id="avg-miss">–</b></div>
   </div>
 </div>
@@ -1425,6 +1454,7 @@ function render() {
   const perDart = game.shots ? game.points / game.shots : null;
   document.getElementById("avg-points").textContent = perDart === null ? "–" : perDart.toFixed(1);
   document.getElementById("avg-visit").textContent  = perDart === null ? "–" : (perDart * 3).toFixed(1);
+  document.getElementById("avg-acc").textContent    = game.shots ? Math.round(game.hits / game.shots * 100) + "%" : "–";
   document.getElementById("avg-miss").textContent   = game.cmShots ? (game.missCm / game.cmShots).toFixed(1) + "cm" : "–";
   document.getElementById("comp-bar").classList.toggle("active", comp);
   document.getElementById("comp-actions").classList.toggle("active", comp);
