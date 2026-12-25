@@ -187,23 +187,6 @@
     pointer-events: none;
   }
 
-  /* ── Stats panel ── */
-  #stats-panel {
-    width: 100%;
-    max-width: 560px;
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 10px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-height: 60px;
-  }
-  #result-text { font-size: 13px; color: var(--accent2); transition: color 0.2s; }
-  #result-text.miss  { color: var(--warn); }
-  #result-text.bust  { color: #e8a020; }
-  #stats-text  { font-size: 12px; color: var(--text-dim); }
-
   /* ── Bust choice modal ── */
   #bust-modal {
     display: none;
@@ -383,8 +366,7 @@
   .bar-row .field-group { flex: 1; min-width: 0; }
   .bar-row .field-group:nth-child(2) { flex: 1.25; }
   .bar-row input[type="text"], .bar-row select { width: 100%; min-width: 0; }
-  .spacer { flex: 1; }
-  #session-label { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+  #session-label { color: var(--text-dim); font-size: 15px; white-space: nowrap; }
   #session-label .narrow { display: none; }
   .bar-btn {
     background: var(--surface2); color: var(--text); cursor: pointer; white-space: nowrap;
@@ -392,36 +374,68 @@
     font-family: var(--font); font-size: 13px; padding: 7px 10px;
   }
   .target-btn { color: #fae040; border-color: rgba(250,224,64,0.45); font-weight: 600; }
-  #close-btn { padding: 7px 10px; white-space: nowrap; margin-left: 0; }
+  .bar-row .target-btn, #close-btn { font-size: 16px; font-weight: 600; padding: 11px 16px; white-space: nowrap; margin-left: 0; }
   @media (max-width: 440px) {
     #session-label .wide { display: none; }
     #session-label .narrow { display: inline; }
     .bar-row { gap: 6px; }
+    #sync-btn .wide { display: none; }
+    #session-label, #sync-btn { font-size: 14px; }
+    .bar-row .target-btn, #close-btn { font-size: 15px; padding: 11px 10px; }
     .bar-row input[type="text"], .bar-row select { padding: 7px 6px; }
   }
 
-  /* ── This set of three ── */
-  #throw-boxes { display: flex; gap: 10px; justify-content: center; }
+  @media (max-width: 380px) {
+    .bar-row .target-btn, #close-btn { font-size: 13px; padding: 11px 9px; }
+  }
+
+  /* ── This set of three, and the session averages ── */
+  :root { --board: min(560px, 96vw); }
+  #board-wrap { width: var(--board); }
+  #throw-boxes {
+    width: max(var(--board), min(96vw, 360px)); height: 124px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1.45fr; gap: 8px;
+  }
+  #averages {
+    background: var(--surface); border-radius: 10px; padding: 8px 14px; min-width: 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  #averages div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  #averages div + div { border-top: 1px solid #3a3a40; padding-top: 5px; }
+  #averages span { font-size: 14px; color: var(--text-dim); }
+  #averages b { font-size: 23px; line-height: 1.1; }
+  #result-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 480px) {
+    #averages { padding: 7px 8px; }
+    #averages span { font-size: 12px; }
+    #averages b { font-size: 18px; }
+    #throw-boxes { height: 104px; gap: 6px; }
+  }
   .throw-box {
-    width: 88px; height: 88px; border-radius: 10px; padding: 7px 4px;
+    min-width: 0; border-radius: 10px; padding: 9px 2px;
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     background: var(--box); color: #111; border: 2px solid var(--box); white-space: nowrap;
   }
   .throw-box:nth-child(1) { --box: #78b8f2; }
   .throw-box:nth-child(2) { --box: #ffa94d; }
   .throw-box:nth-child(3) { --box: #d0a5ff; }
-  .throw-box span { font-size: 10px; font-weight: 600; min-height: 13px; }
-  .throw-box b { font-size: 24px; line-height: 1; }
+  .throw-box span { font-size: 14px; font-weight: 600; min-height: 18px; }
+  .throw-box b { font-size: 36px; line-height: 1; }
+  @media (max-width: 480px) {
+    .throw-box span { font-size: 11px; min-height: 14px; }
+    .throw-box b { font-size: 27px; }
+  }
   .throw-box.empty { background: transparent; color: var(--box); opacity: 0.45; }
 
   /* ── Fullscreen: size the board to the space left over ── */
-  .fs #board-wrap { width: min(96vw, max(260px, calc(100dvh - 330px))); }
-  .fs body.comp #board-wrap { width: min(96vw, max(260px, calc(100dvh - 475px))); }
+  .fs { --board: min(96vw, max(260px, calc(100dvh - 295px))); }
+  .fs body.comp { --board: min(96vw, max(260px, calc(100dvh - 450px))); }
 
   /* ── Saving status ── */
   #sync-btn {
     background: none; border: none; cursor: pointer; padding: 7px 0;
-    font-family: var(--font); font-size: 12px; color: var(--text-dim); white-space: nowrap;
+    font-family: var(--font); font-size: 15px; color: var(--text-dim); white-space: nowrap;
+    flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left;
   }
   #sync-btn.good { color: var(--accent2); }
   #sync-btn.warn { color: var(--warn); }
@@ -446,7 +460,7 @@
   /* ── Report ── */
   #report { color-scheme: dark; display: none; width: 100%; max-width: 1100px; flex-direction: column; gap: 10px; }
   body.report #report { display: flex; }
-  body.report #board-wrap, body.report #stats-panel, body.report #throw-boxes, body.report #prompt,
+  body.report #board-wrap, body.report #throw-boxes, body.report #prompt,
   body.report #comp-bar, body.report #comp-actions, body.report #bust-modal, body.report #winner-overlay,
   body.report .bar-row:nth-child(2), body.report .bar-row .field-group:first-child { display: none; }
   body.report #top-bar { max-width: 1100px; }
@@ -582,9 +596,8 @@
   <div class="bar-row">
     <span id="session-label"><span class="wide">Session: </span><span class="narrow">#</span><span id="session-num">—</span></span>
     <button id="sync-btn" onclick="onSyncClick()"></button>
-    <span class="spacer"></span>
-    <button class="bar-btn target-btn" onclick="setTarget('BULL')" title="Set target to the bull">BULL</button>
     <button class="bar-btn target-btn" onclick="setTarget('T20')" title="Set target to treble 20">T20</button>
+    <button class="bar-btn target-btn" onclick="setTarget('BULL')" title="Set target to the bull">BULL</button>
     <button id="close-btn" onclick="resetSession()">NEW SESSION</button>
   </div>
 </div>
@@ -622,18 +635,18 @@
   <canvas id="zoom-canvas"></canvas>
 </div>
 
-<!-- ── Stats ── -->
-<div id="stats-panel">
-  <div id="result-text">—</div>
-  <div id="stats-text"></div>
-</div>
-
 <!-- ── This set of three ── -->
 <div id="throw-boxes">
   <div class="throw-box empty"><span></span><b></b><span></span></div>
   <div class="throw-box empty"><span></span><b></b><span></span></div>
   <div class="throw-box empty"><span></span><b></b><span></span></div>
+  <div id="averages">
+    <div><span>Points</span><b id="avg-points">–</b></div>
+    <div><span>Visit</span><b id="avg-visit">–</b></div>
+    <div><span>Miss</span><b id="avg-miss">–</b></div>
+  </div>
 </div>
+<div id="result-text" role="status"></div>
 
 <!-- ── Bust choice modal ── -->
 <div id="bust-modal">
@@ -1074,6 +1087,23 @@ function drawAnnularSegment(cx, cy, rInner, rOuter, aDegStart, aDegEnd, col) {
   ctx.fill();
 }
 
+// Lights up the chosen target until its result is tapped. A single lights the whole number.
+function drawTargetHighlight(cx, cy, r) {
+  const t = game.recordingTarget ? null : game.target;
+  if (!t || t.mod === "M") return;
+  const i = SEGMENT_ORDER.indexOf(t.seg), a0 = i * 18 - 9, a1 = i * 18 + 9;
+  if (isBull(t.mod)) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (t.mod === "+" ? C.BULL_INNER : C.BULL_OUTER), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,221,0,0.8)"; ctx.fill();
+  } else {
+    const [inner, outer, alpha] = t.mod === "T" ? [C.TRIPLE_INNER, C.TRIPLE_OUTER, 0.85]
+      : t.mod === "D" ? [C.DOUBLE_INNER, C.DOUBLE_OUTER, 0.85] : [C.BULL_OUTER, C.DOUBLE_OUTER, 0.55];
+    drawAnnularSegment(cx, cy, r * inner, r * outer, a0, a1, `rgba(255,221,0,${alpha})`);
+  }
+  ctx.strokeStyle = "#ffe95c"; ctx.lineWidth = 2; ctx.stroke();
+}
+
 function drawBoard(hoverPos) {
   const { cx, cy, r } = boardParams();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1096,6 +1126,8 @@ function drawBoard(hoverPos) {
   ctx.fillStyle = COL.bullOuter; ctx.fill();
   ctx.beginPath(); ctx.arc(cx, cy, r * C.BULL_INNER, 0, Math.PI*2);
   ctx.fillStyle = COL.bullInner; ctx.fill();
+
+  drawTargetHighlight(cx, cy, r);
 
   ctx.strokeStyle = COL.wire;
   for (let i = 0; i < 20; i++) {
@@ -1124,10 +1156,12 @@ function drawBoard(hoverPos) {
   const s = r * 0.025;
   for (const m of game.markers) {
     const mx = cx + m.pos[0] * r, my = cy + m.pos[1] * r;
-    ctx.strokeStyle = m.type === "Target" ? COL.markerTgt : COL.markerRes;
-    ctx.lineWidth   = 1.8;
-    ctx.beginPath(); ctx.moveTo(mx-s, my-s); ctx.lineTo(mx+s, my+s); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(mx+s, my-s); ctx.lineTo(mx-s, my+s); ctx.stroke();
+    // dark edge first, so a yellow cross shows on a yellow highlight
+    for (const [col, w] of [["#121212", 4.5], [m.type === "Target" ? COL.markerTgt : COL.markerRes, 1.8]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(mx-s, my-s); ctx.lineTo(mx+s, my+s);
+      ctx.moveTo(mx+s, my-s); ctx.lineTo(mx-s, my+s); ctx.stroke();
+    }
   }
 
   if (hoverPos) {
@@ -1350,7 +1384,9 @@ function renderSync() {
   else if (n)                  { text = `↑ ${n} waiting`; cls = syncError ? "warn" : ""; }
   else if (syncError)          { text = "Offline"; cls = "warn"; }
   else                         { text = "✓ Saved"; cls = "good"; }
-  b.textContent = text; b.className = cls;
+  const [short, rest] = n && API_READY && load("pass", "") ? [`↑ ${n}`, " waiting"] : [text, ""];
+  b.replaceChildren(short, Object.assign(document.createElement("span"), { className: "wide", textContent: rest }));
+  b.className = cls;
   document.getElementById("session-num").textContent = session.num === null ? "—" : session.num;
 }
 function onSyncClick() {
@@ -1385,8 +1421,11 @@ function render() {
   document.getElementById("mode-select").value = report.open ? "REPORT" : game.mode;
   document.getElementById("prompt").textContent = game.prompt;
   const rt = document.getElementById("result-text");
-  rt.textContent = game.resultText; rt.className = game.resultClass;
-  document.getElementById("stats-text").textContent = game.statsText;
+  rt.textContent = `${game.resultText} ${game.statsText}`;   // read out by screen readers only
+  const perDart = game.shots ? game.points / game.shots : null;
+  document.getElementById("avg-points").textContent = perDart === null ? "–" : perDart.toFixed(1);
+  document.getElementById("avg-visit").textContent  = perDart === null ? "–" : (perDart * 3).toFixed(1);
+  document.getElementById("avg-miss").textContent   = game.cmShots ? (game.missCm / game.cmShots).toFixed(1) + "cm" : "–";
   document.getElementById("comp-bar").classList.toggle("active", comp);
   document.getElementById("comp-actions").classList.toggle("active", comp);
   if (document.body.classList.toggle("comp", comp) !== wasComp) {
