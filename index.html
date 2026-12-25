@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Darts Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -376,6 +378,46 @@
 
   .comp-btn:disabled { opacity: 0.4; cursor: default; }
 
+  /* ── Top bar rows ── */
+  .bar-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .bar-row .field-group { flex: 1; min-width: 0; }
+  .bar-row .field-group:nth-child(2) { flex: 1.25; }
+  .bar-row input[type="text"], .bar-row select { width: 100%; min-width: 0; }
+  .spacer { flex: 1; }
+  #session-label { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+  #session-label .narrow { display: none; }
+  .bar-btn {
+    background: var(--surface2); color: var(--text); cursor: pointer; white-space: nowrap;
+    border: 1px solid rgba(120,184,242,0.35); border-radius: var(--radius);
+    font-family: var(--font); font-size: 13px; padding: 7px 10px;
+  }
+  .target-btn { color: #fae040; border-color: rgba(250,224,64,0.45); font-weight: 600; }
+  #close-btn { padding: 7px 10px; white-space: nowrap; margin-left: 0; }
+  @media (max-width: 440px) {
+    #session-label .wide { display: none; }
+    #session-label .narrow { display: inline; }
+    .bar-row { gap: 6px; }
+    .bar-row input[type="text"], .bar-row select { padding: 7px 6px; }
+  }
+
+  /* ── This set of three ── */
+  #throw-boxes { display: flex; gap: 10px; justify-content: center; }
+  .throw-box {
+    width: 88px; height: 88px; border-radius: 10px; padding: 7px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    background: var(--box); color: #111; border: 2px solid var(--box); white-space: nowrap;
+  }
+  .throw-box:nth-child(1) { --box: #78b8f2; }
+  .throw-box:nth-child(2) { --box: #ffa94d; }
+  .throw-box:nth-child(3) { --box: #d0a5ff; }
+  .throw-box span { font-size: 10px; font-weight: 600; min-height: 13px; }
+  .throw-box b { font-size: 24px; line-height: 1; }
+  .throw-box.empty { background: transparent; color: var(--box); opacity: 0.45; }
+
+  /* ── Fullscreen: size the board to the space left over ── */
+  .fs #board-wrap { width: min(96vw, max(260px, calc(100dvh - 330px))); }
+  .fs body.comp #board-wrap { width: min(96vw, max(260px, calc(100dvh - 475px))); }
+
   /* ── Saving status ── */
   #sync-btn {
     background: none; border: none; cursor: pointer; padding: 7px 0;
@@ -424,23 +466,29 @@
 
 <!-- ── Top bar ── -->
 <div id="top-bar">
-  <div class="field-group">
-    <label for="name-input">Name:</label>
-    <input type="text" id="name-input" value="Patrick">
+  <div class="bar-row">
+    <div class="field-group">
+      <label for="name-input">Name:</label>
+      <input type="text" id="name-input" value="Patrick">
+    </div>
+    <div class="field-group">
+      <label for="mode-select">Mode:</label>
+      <select id="mode-select" onchange="onModeChange(this.value)">
+        <option value="RTW">RTW</option>
+        <option value="Points">Points</option>
+        <option value="Competition">Competition</option>
+      </select>
+    </div>
+    <button id="fs-btn" class="bar-btn" onclick="toggleFullscreen()" title="Fullscreen" aria-label="Fullscreen">⛶</button>
   </div>
-  <div class="field-group">
-    <label for="mode-select">Mode:</label>
-    <select id="mode-select" onchange="onModeChange(this.value)">
-      <option value="RTW">RTW</option>
-      <option value="Points">Points</option>
-      <option value="Competition">Competition</option>
-    </select>
+  <div class="bar-row">
+    <span id="session-label"><span class="wide">Session: </span><span class="narrow">#</span><span id="session-num">—</span></span>
+    <button id="sync-btn" onclick="onSyncClick()"></button>
+    <span class="spacer"></span>
+    <button class="bar-btn target-btn" onclick="setTarget('BULL')" title="Set target to the bull">BULL</button>
+    <button class="bar-btn target-btn" onclick="setTarget('T20')" title="Set target to treble 20">T20</button>
+    <button id="close-btn" onclick="resetSession()">NEW SESSION</button>
   </div>
-  <span style="color:var(--text-dim);font-size:13px;white-space:nowrap;">
-    Session: <span id="session-num">—</span>
-  </span>
-  <button id="sync-btn" onclick="onSyncClick()"></button>
-  <button id="close-btn" onclick="resetSession()">NEW SESSION</button>
 </div>
 
 <!-- ── Competition scoreboard ── -->
@@ -480,6 +528,13 @@
 <div id="stats-panel">
   <div id="result-text">—</div>
   <div id="stats-text"></div>
+</div>
+
+<!-- ── This set of three ── -->
+<div id="throw-boxes">
+  <div class="throw-box empty"><span></span><b></b><span></span></div>
+  <div class="throw-box empty"><span></span><b></b><span></span></div>
+  <div class="throw-box empty"><span></span><b></b><span></span></div>
 </div>
 
 <!-- ── Bust choice modal ── -->
@@ -592,10 +647,21 @@ function newGame(mode) {
     mode: mode || "RTW",
     recordingTarget: true, target: null, markers: [],
     shots: 0, hits: 0, points: 0, doubles: 0, triples: 0, misses: 0, bulls: 0, socks: 0,
-    xSum: 0, ySum: 0,
+    cmShots: 0, xCm: 0, yCm: 0, missCm: 0,
+    set: { throws: [], closed: false },   // the three boxes at the bottom
     comp: null, last: null, bust: null, winner: null,
     prompt: "Tap board: set Target", resultText: "—", resultClass: "", statsText: "",
   };
+}
+
+// Fills in anything missing from a game saved by an earlier version of this page.
+const upgradeGame = g => Object.assign(newGame(), g);
+
+function spotLabel(seg, mod) {
+  if (mod === "+") return "BULL";
+  if (mod === "*") return "25";
+  if (mod === "M") return "MISS";
+  return (mod === "S" ? "" : mod) + seg;
 }
 
 const compOn = g => !!g.comp && g.mode === "Competition";
@@ -609,12 +675,15 @@ function startComp(g, names, target) {
              turnPts: [0, 0], throwCounts: [0, 0], turnStart: target };
   g.recordingTarget = true; g.target = null; g.markers = [];
   g.last = g.bust = g.winner = null;
+  g.set = { throws: [], closed: false };
   g.prompt = turnPrompt(g.comp);
   g.resultText = "—"; g.resultClass = ""; g.statsText = "";
 }
 
 function nextPlayer(g) {
   const c = g.comp;
+  if (!g.recordingTarget) g.set.throws.pop();   // a target with no result yet
+  g.set.closed = true;                          // boxes stay up until the next target
   c.turn = 1 - c.turn; c.dartCount = 0; c.turnStart = c.scores[c.turn];
   g.markers = []; g.recordingTarget = true; g.target = null;
   g.prompt = turnPrompt(c);
@@ -644,6 +713,8 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
     g.recordingTarget = false;
     g.last = null;
     g.markers.push(marker("Target"));
+    if (g.set.closed || g.set.throws.length >= 3) g.set = { throws: [], closed: false };
+    g.set.throws.push({ target: spotLabel(seg, mod), result: null });
     g.prompt = comp
       ? `Tap board: set Result  —  ${c.names[c.turn]}'s throw  |  Remaining: ${c.scores[c.turn]}`
       : "Tap board: set Result";
@@ -666,15 +737,18 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
   const hit = isHit(t.seg, t.mod, seg, mod);
   if (hit) g.hits++;
 
-  const xMiss = x - t.px, yMiss = y - t.py;
-  g.xSum += roundTo(xMiss, 4); g.ySum += roundTo(yMiss, 4);
-  const missDist = Math.sqrt(xMiss * xMiss + yMiss * yMiss).toFixed(1);
+  const xMiss = spot.cmX - t.cmX, yMiss = spot.cmY - t.cmY;
+  const miss = Math.sqrt(xMiss * xMiss + yMiss * yMiss);
+  g.cmShots++; g.xCm += xMiss; g.yCm += yMiss; g.missCm += miss;
+  const avgCm = sum => roundTo(sum / g.cmShots, 1).toFixed(1) + "cm";
   g.statsText = `D:${g.doubles}  T:${g.triples}  M:${g.misses}  Bull:${g.bulls}  Sock:${g.socks}` +
-    `  |  X avg:${roundTo(g.xSum / g.shots, 1).toFixed(1)}  Y avg:${roundTo(g.ySum / g.shots, 1).toFixed(1)}`;
+    `  |  Avg miss: ${avgCm(g.missCm)}  |  X avg: ${avgCm(g.xCm)}  Y avg: ${avgCm(g.yCm)}`;
+  const box = g.set.throws[g.set.throws.length - 1];
+  if (box) Object.assign(box, { result: spotLabel(seg, mod), pts, hit });
 
   g.markers.push(marker("Result"));
   g.recordingTarget = true; g.target = null;
-  const verdict = `${hit ? "✓ HIT" : "✗ MISS"}  |  Miss dist: ${missDist}px`;
+  const verdict = `${hit ? "✓ HIT" : "✗ MISS"}  |  Miss: ${miss.toFixed(1)}cm`;
   g.resultClass = hit ? "" : "miss";
 
   if (!comp) {
@@ -695,6 +769,7 @@ function applyTap(g, { xDiff, yDiff, r, name, now }) {
   g.resultText = `Result: ${seg}${mod} (${pts}pts)${bust ? "  ⚠ BUST" : ""}  ${verdict}`;
 
   if (bust) {
+    if (box) box.bust = true;
     g.resultClass = "bust";
     g.bust = { player: turn, before, turnStart: c.turnStart, lastDart: c.dartCount >= 3 };
     g.prompt = "⚠ BUST — choose below";
@@ -741,9 +816,22 @@ function applyNoScore(g) {
   c.scores[l.player] += l.applied;
   c.throwCounts[l.player] = Math.max(0, c.throwCounts[l.player] - 1);
   c.turnPts[l.player] = Math.max(0, c.turnPts[l.player] - l.applied);
+  g.set.throws.pop(); g.set.closed = false;   // that dart is thrown again
   g.markers = l.markers; g.last = null; g.recordingTarget = true;
   g.prompt = turnPrompt(c);
   g.resultText = "↩ Last dart: no score"; g.resultClass = "miss";
+  return true;
+}
+
+// BULL / T20 buttons: target the exact middle. Replaces a target already set.
+function applyPresetTarget(g, which, r) {
+  if (g.bust || g.winner) return false;
+  if (!g.recordingTarget) {
+    g.recordingTarget = true; g.markers.pop(); g.set.throws.pop();
+  }
+  // -0 is straight up from the centre, so the bull is saved with an angle of 0
+  const yDiff = which === "T20" ? -r * (C.TRIPLE_INNER + C.TRIPLE_OUTER) / 2 : -0;
+  applyTap(g, { xDiff: 0, yDiff, r, name: "", now: "" });
   return true;
 }
 
@@ -1105,8 +1193,9 @@ function savePass(e) {
 }
 
 // ── Game on screen ──────────────────────────────────────────────────────────
-let game = load("game", null) || newGame();
+let game = upgradeGame(load("game", null));
 
+let wasComp = false;
 function commit() { save("game", game); render(); }
 
 function render() {
@@ -1118,6 +1207,9 @@ function render() {
   document.getElementById("stats-text").textContent = game.statsText;
   document.getElementById("comp-bar").classList.toggle("active", comp);
   document.getElementById("comp-actions").classList.toggle("active", comp);
+  if (document.body.classList.toggle("comp", comp) !== wasComp) {
+    wasComp = comp; resizeCanvas(); setupZoomCanvas();   // fullscreen board makes room for the scores
+  }
   document.getElementById("no-score-btn").disabled = !canNoScore(game);
 
   if (comp) for (let i = 0; i < 2; i++) {
@@ -1127,6 +1219,15 @@ function render() {
     document.getElementById(`pips-${i}`).querySelectorAll(".pip").forEach((pip, n) =>
       pip.classList.toggle("thrown", i === c.turn && n < c.dartCount));
   }
+
+  document.querySelectorAll("#throw-boxes .throw-box").forEach((box, i) => {
+    const t = game.set.throws[i];
+    box.classList.toggle("empty", !t);
+    const [target, result, note] = box.children;
+    target.textContent = t ? `Target ${t.target}` : "";
+    result.textContent = t && t.result ? t.result : t ? "…" : i + 1;
+    note.textContent = !t || !t.result ? "" : t.bust ? "BUST" : `${t.hit ? "✓" : "✗"} ${t.pts}pts`;
+  });
 
   const b = comp && game.bust;
   document.getElementById("bust-modal").classList.toggle("open", !!b);
@@ -1160,6 +1261,28 @@ function handleTap(e) {
   commit();
   if (row) queueThrow(row);
 }
+
+function setTarget(which) {
+  if (applyPresetTarget(game, which, boardParams().r)) commit();
+}
+
+// ── Fullscreen ──────────────────────────────────────────────────────────────
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+async function toggleFullscreen() {
+  const root = document.documentElement;
+  try {
+    if (fsElement()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else if (root.requestFullscreen) await root.requestFullscreen();
+    else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    else showToast("On iPhone: Share > Add to Home Screen");
+  } catch (e) { showToast("Fullscreen isn't available here"); }
+}
+function onFullscreenChange() {
+  document.documentElement.classList.toggle("fs", !!fsElement());
+  resizeCanvas(); setupZoomCanvas();
+}
+document.addEventListener("fullscreenchange", onFullscreenChange);
+document.addEventListener("webkitfullscreenchange", onFullscreenChange);
 
 function bustChoice(choice) {
   applyBustChoice(game, choice);
