@@ -593,8 +593,16 @@
   }
   #finish-who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim);
                 font-size: min(calc(13 * var(--s)), calc(2.9 * var(--w))); }
-  #finish-route { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
-  #finish-route b { color: var(--accent2); line-height: 1.1; font-size: min(calc(27 * var(--s)), calc(7 * var(--w))); }
+  #finish-route { flex: 1; width: 100%; min-height: 0; margin-top: calc(3 * var(--s)); display: flex; flex-direction: column;
+                  align-items: center; justify-content: center; gap: 3px; }
+  #finish-route button {
+    flex: 1 1 0; min-height: 0; max-height: calc(48 * var(--s)); width: 100%; padding: 0; cursor: pointer;
+    background: var(--surface2); border: 1px solid rgba(170,222,187,0.35); border-radius: 6px;
+    font-family: var(--font); font-weight: 700;
+  }
+  #finish-route button[aria-pressed="true"] { border-color: #fae040; color: #fae040; }
+  #finish-route button:not([aria-pressed="true"]) { color: var(--accent2); }
+  #finish-route button { line-height: 1; font-size: min(calc(24 * var(--s)), calc(6.5 * var(--w))); }
   #finish-route span { color: var(--text-dim); font-size: min(calc(14 * var(--s)), calc(3.4 * var(--w))); }
   .modal-row select { width: 100%; padding: 9px 12px; font-size: 14px; }
   .modal-row[hidden] { display: none; }
@@ -1123,15 +1131,25 @@ function applyNoScore(g) {
   return true;
 }
 
-// BULL / T20 buttons: target the exact middle. Replaces a target already set.
+// Middle of a segment named like "T20", "D16", "20" (the big outer single), "25" or "BULL".
+function segmentCentre(label, r) {
+  // -0 is straight up from the centre, so the bull is saved with an angle of 0
+  if (label === "BULL") return { xDiff: 0, yDiff: -0 };
+  if (label === "25") return { xDiff: 0, yDiff: -r * (C.BULL_INNER + C.BULL_OUTER) / 2 };
+  const ring = { T: [C.TRIPLE_INNER, C.TRIPLE_OUTER], D: [C.DOUBLE_INNER, C.DOUBLE_OUTER] }[label[0]]
+    || [C.TRIPLE_OUTER, C.DOUBLE_INNER];
+  const a = SEGMENT_ORDER.indexOf(Number(label.replace(/^[TD]/, ""))) * 18 * Math.PI / 180;
+  const d = r * (ring[0] + ring[1]) / 2;
+  return { xDiff: d * Math.sin(a), yDiff: -d * Math.cos(a) };
+}
+
+// Target buttons and suggested finishes: aim at the middle. Replaces a target already set.
 function applyPresetTarget(g, which, r) {
   if (g.bust || g.winner) return false;
   if (!g.recordingTarget) {
     g.recordingTarget = true; g.markers.pop(); g.set.throws.pop();
   }
-  // -0 is straight up from the centre, so the bull is saved with an angle of 0
-  const yDiff = which === "T20" ? -r * (C.TRIPLE_INNER + C.TRIPLE_OUTER) / 2 : -0;
-  applyTap(g, { xDiff: 0, yDiff, r, name: "", now: "" });
+  applyTap(g, { ...segmentCentre(which, r), r, name: "", now: "" });
   return true;
 }
 
@@ -1144,7 +1162,7 @@ function applySwitch(g) {
 // </LOGIC>
 
 const COL = {
-  boardBg:   "#121212",
+  boardBg:   "#0c0c0e",
   segLight:  "#d0d3e0",
   segDark:   "#1e2028",
   dblA:      "#1a7a33",
@@ -1216,7 +1234,7 @@ function drawBoard(hoverPos) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.beginPath();
-  ctx.arc(cx, cy, r * C.DOUBLE_OUTER + 2, 0, Math.PI * 2);
+  ctx.arc(cx, cy, canvas.width / 2, 0, Math.PI * 2);   // everywhere a tap counts
   ctx.fillStyle = COL.boardBg;
   ctx.fill();
 
@@ -1601,8 +1619,12 @@ function renderScores(c) {
 function renderFinish(c) {
   const left = scoreOf(c, c.turn), route = game.bust || game.winner ? null : checkout(left, 3 - c.dartCount);
   document.getElementById("finish-who").textContent = `${c.names[c.turn]} ${left}`;
+  const aim = game.recordingTarget ? "" : spotLabel(game.target.seg, game.target.mod);
+  const darts = (route || []).map(d => d.toUpperCase());
   document.getElementById("finish-route").replaceChildren(...(route
-    ? route.map(d => h("b", {}, d.toUpperCase())) : [h("span", {}, "No finish")]));
+    ? darts.map((d, i) => h("button", { type: "button", title: `Set target to ${d}`, "aria-label": `Set target to ${d}`,
+        "aria-pressed": String(d === aim && darts.indexOf(d) === i), onclick: () => setTarget(d) }, d))
+    : [h("span", {}, "No finish")]));
 }
 
 function handleTap(e) {
