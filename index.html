@@ -554,6 +554,28 @@
   .rp-hit-n { width: 78px; text-align: right; }
   #rp-tip { display: none; position: fixed; z-index: 260; max-width: 90vw; padding: 7px 10px; pointer-events: none;
     background: #070a0c; color: var(--text); border: 1px solid #4b5a64; border-radius: 6px; font-size: 12px; }
+  .rp-check span { white-space: nowrap; } .rp-check small { flex: 1; min-width: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  #rp-heat-card { align-self: start; }
+  .rp-fold > summary { cursor: pointer; list-style: none; }
+  .rp-fold > summary::-webkit-details-marker { display: none; }
+  .rp-fold > summary h2::before { content: "▸"; display: inline-block; width: 1.2em; color: var(--accent); }
+  .rp-fold[open] > summary h2::before { content: "▾"; }
+
+  /* ── One Competition match ── */
+  #rp-match-card .rp-toggles { flex-wrap: wrap; }
+  #rp-match-pick { margin-bottom: 12px; }
+  #report #rp-match-table { table-layout: fixed; margin-top: 8px; font-size: 13px; }
+  #report #rp-match-table :is(th, td) { position: static; padding: 6px 4px; text-align: center; white-space: normal; overflow-wrap: anywhere; vertical-align: bottom; }
+  #report #rp-match-table tr > :first-child { width: 88px; text-align: left; padding-left: 0; }
+  #report #rp-match-table thead th { color: var(--text); }
+  #report #rp-match-table .left td { font-size: 20px; font-weight: 700; }
+  #report #rp-match-table .on { background: rgba(0,240,255,0.14); }
+  #rp-match-table i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  #rp-match-worm svg { display: block; font-family: var(--font); }
+  @media (max-width: 480px) {
+    #report #rp-match-table { font-size: 12px; } #report #rp-match-table tr > :first-child { width: 78px; }
+    #report #rp-match-table :is(th, td) { padding: 6px 1px; } #report #rp-match-table thead th { font-size: 11px; }
+  }
 
   /* ── Fill the height the board leaves free ──
      --s is one "design pixel": the spare height divided by the design height of the panels.
@@ -649,7 +671,7 @@
   }
 
   /* ── Buttons: outlined for in-game choices, filled for the main action ── */
-  .bar-btn, .bar-row .target-btn, .comp-btn, #no-score-btn, #switch-btn, .bust-btn, #ask-inner #ask-keep,
+  .bar-btn, .bar-row .target-btn, .comp-btn, #no-score-btn, #switch-btn, .bust-btn, #ask-inner #ask-keep, #winner-keep,
   #finish-route button:not([aria-pressed="true"]) {
     background: transparent; color: var(--accent); border: 1.5px solid var(--accent);
   }
@@ -659,7 +681,7 @@
   }
   @media (hover: hover) {
     .bar-btn:hover, .bar-row .target-btn:hover, .comp-btn:hover:not(:disabled), #no-score-btn:hover:not(:disabled),
-    #switch-btn:hover, .bust-btn:not(.primary):hover, #ask-inner #ask-keep:hover,
+    #switch-btn:hover, .bust-btn:not(.primary):hover, #ask-inner #ask-keep:hover, #winner-keep:hover,
     #finish-route button:not([aria-pressed="true"]):hover { background: rgba(0,240,255,0.14); border-color: var(--accent); }
     #close-btn:hover, #start-comp-btn:hover, #winner-new-session:hover, .bust-btn.primary:hover, #ask-inner #ask-new:hover,
     #pass-form button[type="submit"]:hover { background: #8ff8ff; border-color: #8ff8ff; }
@@ -697,6 +719,8 @@
   #top-bar #bull-btn { flex: 1 1 0; min-width: 0; font-size: min(calc(22 * var(--s)), calc(7.2 * var(--w))); font-weight: 700; }
   #top-bar #close-btn { flex: none; width: calc(23 * var(--w)); white-space: normal; line-height: 1.2;
                         font-size: min(calc(14 * var(--s)), calc(4.4 * var(--w))); }
+
+  #winner-keep { border-radius: var(--radius); font-family: var(--font); font-size: 14px; padding: 11px 20px; cursor: pointer; }
 
   button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .rp-toggles button[aria-pressed="true"] { background: rgba(0,240,255,0.14); }
@@ -840,7 +864,8 @@
     <div class="trophy">🎯</div>
     <h2 id="winner-title">Player 1 wins!</h2>
     <div class="winner-stats" id="winner-stats"></div>
-    <button id="winner-new-session" onclick="resetSession()">NEW SESSION</button>
+    <button id="winner-new-session" onclick="nextMatch(false)">START NEW SESSION</button>
+    <button id="winner-keep" onclick="nextMatch(true)"></button>
   </div>
 </div>
 
@@ -876,6 +901,18 @@
     <div id="rp-status" role="status"></div>
   </div>
   <div class="rp-card" id="rp-empty" hidden>No throws match these filters.</div>
+  <section class="rp-card" id="rp-match-card" hidden>
+    <div class="rp-toggles" id="rp-match-pick"></div>
+    <div id="rp-match">
+      <h2 id="rp-match-title"></h2>
+      <p class="rp-note" id="rp-match-note"></p>
+      <table id="rp-match-table"></table>
+      <h3>Score left after each visit</h3>
+      <div id="rp-match-worm"></div>
+      <h3>Show the boards and numbers for</h3>
+      <div class="rp-toggles" id="rp-match-who"></div>
+    </div>
+  </section>
   <div id="rp-body" hidden>
     <div class="rp-tiles" id="rp-tiles"></div>
     <div class="rp-pair">
@@ -887,13 +924,13 @@
           </div></div>
         <canvas id="rp-board" class="rp-canvas" role="img" aria-label="Dartboard showing every target and result"></canvas>
       </section>
-      <section class="rp-card">
-        <div class="rp-head"><h2>Where darts landed</h2><div class="rp-ramp">Fewer<i></i>More</div></div>
+      <details class="rp-card rp-fold" id="rp-heat-card" open ontoggle="drawReportBoards()">
+        <summary class="rp-head"><h2>Where darts landed</h2><div class="rp-ramp">Fewer<i></i>More</div></summary>
         <canvas id="rp-heat" class="rp-canvas" role="img" aria-label="Heatmap of where darts landed"></canvas>
-      </section>
+      </details>
     </div>
-    <section class="rp-card">
-      <h2>By number</h2>
+    <details class="rp-card rp-fold" id="rp-numbers" open>
+      <summary class="rp-head"><h2>By number</h2></summary>
       <p class="rp-note">Tap a number for its detail. The small figure under each number is how many darts.
         In the coloured charts, red is your lowest number and green your highest.</p>
       <div class="rp-head"><h3>Darts</h3>
@@ -907,7 +944,7 @@
       <h3>Average score per dart</h3>
       <div class="rp-chart" id="rp-avg"></div>
       <details class="rp-more"><summary>Show as a table</summary><div class="rp-scroll"><table id="rp-number-table"></table></div></details>
-    </section>
+    </details>
     <section class="rp-card" id="rp-detail" hidden>
       <div class="rp-head"><h2 id="rp-detail-title"></h2>
         <button type="button" class="bar-btn" onclick="pickNumber(report.number)">Close</button></div>
@@ -1118,6 +1155,10 @@ function startComp(g, names, target, sides = names.length) {
   g.prompt = turnPrompt(g.comp);
   g.resultText = "—"; g.resultClass = ""; g.statsText = "";
 }
+
+// Goes on the end of each throw's ID so the report knows the match, format and thrower:
+// "-m" match id "-" number of players, number of sides, place in the throwing order.
+const matchTag = g => compOn(g) && g.comp.id ? `-m${g.comp.id}-${g.comp.names.length}${sideCount(g.comp)}${g.comp.turn}` : "";
 
 function nextPlayer(g) {
   const c = g.comp;
@@ -1576,9 +1617,9 @@ function setSessionNumber(sid, num) {
 }
 const markNumberUsed = num => save("usedMax", Math.max(num, load("usedMax", 0)));
 
-function queueThrow(row) {
+function queueThrow(row, tag = "") {
   const q = load("queue", []);
-  q.push({ id: newId(), sid: session.sid, row });
+  q.push({ id: newId() + tag, sid: session.sid, row });
   save("queue", q);
   session.throws++; session.lastAt = Date.now();
   save("session", session);
@@ -1762,6 +1803,7 @@ function render() {
       row.append(a, s);
       return row;
     }));
+    document.getElementById("winner-keep").textContent = `Next match in ${sessionText()}`;
   }
   drawBoard();
 }
@@ -1799,10 +1841,11 @@ function renderFinish(c) {
 
 function handleTap(e) {
   const { xDiff, yDiff, r } = eventToBoard(e);
+  const tag = matchTag(game);              // before the tap, which may end the turn
   const row = applyTap(game, {
     xDiff, yDiff, r, name: document.getElementById("name-input").value, now: melbourneNow() });
   commit();
-  if (row) queueThrow(row);
+  if (row) queueThrow(row, tag);
 }
 
 // First target button: the next number in RTW, otherwise T20
@@ -1877,6 +1920,14 @@ const COMP_LABELS = {
   3: ["Player 1", "Player 2", "Player 3"],
   4: ["Team 1, throws 1st", "Team 1, throws 3rd", "Team 2, throws 2nd", "Team 2, throws 4th"],
 };
+// From the winner screen: the next match, in a new session or the same one
+let sameSession = false;
+function nextMatch(keep) {
+  if (!keep) resetSession();
+  sameSession = keep;
+  document.getElementById("winner-overlay").classList.remove("open");   // comes back if setup is cancelled
+  openCompSetup();
+}
 function openCompSetup() {
   const last = load("compSetup", null);
   if (last) {
@@ -1895,6 +1946,7 @@ function onFormatChange() {
   }
 }
 function cancelCompSetup() {
+  sameSession = false;
   document.getElementById("comp-modal").classList.remove("open");
   render();                               // stay in the mode you were in
 }
@@ -1905,11 +1957,18 @@ function startCompetition() {
   const typed = [1, 2, 3, 4].map(i => val(`comp-name${i}`));
   const n = typed.map((v, i) => v || `Player ${i + 1}`);
   save("compSetup", { format, names: typed, target: start });
-  if (format === 4) startComp(game, [n[0], n[2], n[1], n[3]], start, 2);   // teams take turns
-  else startComp(game, n.slice(0, format), start);
+  const go = () => {
+    if (format === 4) startComp(game, [n[0], n[2], n[1], n[3]], start, 2);   // teams take turns
+    else startComp(game, n.slice(0, format), start);
+    game.comp.id = newId().slice(-8);
+    commit();
+    showToast(`Game on! ${game.comp.names[0]} goes first`);
+  };
   document.getElementById("comp-modal").classList.remove("open");
-  commit();
-  showToast(`Game on! ${game.comp.names[0]} goes first`);
+  const keep = sameSession; sameSession = false;
+  if (!session.throws || keep) { go(); return; }   // an empty session is already a new one
+  ask("COMPETITION", `You already have ${plural(session.throws, "throw")} in ${sessionText()}. Start a new session for this match?`,
+    () => { resetSession(); go(); }, go);
 }
 
 function resetSession() {
@@ -1970,6 +2029,10 @@ function parseSpot(seg, mod, pct, ang, cmX, cmY) {
   return { seg: s, mod: m, x, y, key: isBull(m) ? "Bull" : m === "M" ? "Miss" : String(s) };
 }
 
+function parseTag(id) {
+  const m = /-m([a-z0-9]{8})-([2-4])([23])([0-3])$/.exec(String(id == null ? "" : id));
+  return m ? { id: m[1], players: +m[2], sides: +m[3], slot: +m[4] } : null;
+}
 function parseThrows(rows) {
   const throws = [], names = {};
   let skipped = 0;
@@ -1985,6 +2048,7 @@ function parseThrows(rows) {
       i, player, t, h, date: stamp ? stamp.date : "", ms: stamp ? stamp.ms : 0,
       mode: String(r[14] == null ? "" : r[14]).trim(),
       num: String(r[15] == null ? "" : r[15]).trim(),
+      start: Number(r[16]) || 0, left: Number(r[17]) || 0, tag: parseTag(r[22]),   // Competition only
       pts: segmentValue(h.seg, h.mod), hit: isHit(t.seg, t.mod, h.seg, h.mod),
       miss: t.x !== null && h.x !== null ? Math.hypot(h.x - t.x, h.y - t.y) : null,
     });
@@ -1998,7 +2062,9 @@ function parseThrows(rows) {
     s.last = t.ms;
     t.session = s.label;
   });
-  return { throws, names, skipped };
+  const matches = new Map();
+  groupBy(throws, t => t.session).forEach((ts, label) => matches.set(label, findMatches(ts)));
+  return { throws, names, skipped, matches };
 }
 
 // Round-the-world runs, one or more per player per session. steps[d] = numbers hit after d darts.
@@ -2071,6 +2137,145 @@ function groupBy(list, f) {
   const m = new Map();
   list.forEach(t => { const k = f(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
   return m;
+}
+
+// ── REPORT: Competition matches ─────────────────────────────────────────────
+// Rebuilds each match in a session from the score left before every dart. New throws carry a
+// tag with the match and format. Older ones don't, so those are worked out from the scores.
+function findMatches(list) {
+  const won = t => t.pts === t.left && (t.h.mod === "D" || t.h.mod === "+");
+  const bust = t => t.pts >= t.left && !won(t);
+  const found = []; let m = null;
+  list.filter(t => t.mode === "Competition" && t.start > 0 && t.left > 0).forEach(t => {
+    const id = t.tag ? t.tag.id : "";
+    const prev = m && m.darts.slice().reverse().find(d => d.t.player === t.player);
+    const restarted = () => m.won || m.start !== t.start || (!prev && m.keys.length === 4) ||
+      (prev && t.left === m.start && prev.t.left < m.start && !(prev.bust && prev.from === m.start));   // a bust can put it back
+    if (!m || m.id !== id || (!id && restarted())) found.push(m = { id, start: t.start, darts: [], keys: [], won: false });
+    if (!m.keys.includes(t.player)) m.keys.push(t.player);
+    m.won = m.won || won(t);
+    const end = m.darts[m.darts.length - 1], same = end && end.t.player === t.player && end.nth < 3;
+    m.darts.push({ t, from: same ? end.from : t.left, nth: same ? end.nth + 1 : 1, bust: bust(t), won: won(t), pts: bust(t) ? 0 : t.pts });
+  });
+  return found.map(finishMatch);
+}
+function finishMatch(m) {
+  const tag = m.darts[0].t.tag, first = k => m.darts.find(d => d.t.player === k).t;
+  // Untagged: four names is 2 v 2, and so is a third player who didn't begin on the full score
+  const count = tag ? tag.players : m.keys.length === 3 && first(m.keys[2]).left < m.start ? 4 : m.keys.length;
+  const sides = tag ? tag.sides : count === 4 ? 2 : Math.max(2, count);
+  const players = [], score = Array(sides).fill(m.start), visits = [];
+  m.darts.forEach(d => { d.slot = d.t.tag ? d.t.tag.slot : m.keys.indexOf(d.t.player); d.side = d.slot % sides; });
+  for (let side = 0; side < sides; side++) {
+    const seq = m.darts.filter(d => d.side === side);
+    seq.forEach((d, i) => {
+      d.next = seq[i + 1];                         // the score didn't move, so No Score was used
+      d.void = !d.bust && d.pts > 0 && !!d.next && d.next.t.left === d.t.left;
+    });
+  }
+  let v = null;
+  m.darts.forEach(d => {
+    if (!v || v.slot !== d.slot || v.darts.filter(x => !x.void).length >= 3) {
+      visits.push(v = { slot: d.slot, side: d.side, from: d.t.left, darts: [], pts: 0 });
+    }
+    v.darts.push(d);
+    if (d.void) return;
+    v.pts = d.bust && !(d.next && d.next.t.left === d.t.left) ? 0 : v.pts + d.pts;   // back to the turn start
+    score[d.side] = d.won ? 0 : v.from - v.pts;
+    v.left = score[d.side];
+  });
+  m.darts.forEach(d => { if (!players.some(p => p.slot === d.slot)) players.push({ slot: d.slot, side: d.side, key: d.t.player }); });
+  players.sort((a, b) => a.side - b.side || a.slot - b.slot);
+  players.forEach(p => {
+    const darts = m.darts.filter(d => d.slot === p.slot && !d.void), s = summarise(darts.map(d => d.t));
+    const atDouble = darts.filter(d => d.won || ((d.t.t.mod === "D" || d.t.t.mod === "+") && segmentValue(d.t.t.seg, d.t.t.mod) === d.t.left));
+    const perDart = darts.length ? darts.reduce((a, d) => a + d.pts, 0) / darts.length : null;   // busts count as 0, as in play
+    Object.assign(p, { n: darts.length, perDart, visit: perDart === null ? null : perDart * 3, accuracy: s.accuracy, miss: s.miss,
+      best: Math.max(0, ...visits.filter(x => x.slot === p.slot).map(x => x.pts)),
+      finish: [darts.filter(d => d.won).length, atDouble.length], busts: darts.filter(d => d.bust).length });
+  });
+  const winner = m.darts.find(d => d.won);
+  return { start: m.start, count, sides, team: sides < count, players, score, visits, winner: winner ? winner.side : null,
+    throws: new Set(m.darts.map(d => d.t)), voids: m.darts.filter(d => d.void).length };
+}
+const sideNames = (m, side) => m.players.filter(p => p.side === side).map(p => report.data.names[p.key]).join(" & ") || `Player ${side + 1}`;
+const matchName = m => Array.from({ length: m.sides }, (_, i) => sideNames(m, i)).join(" v ");
+
+// The match on show, when exactly one session is picked. A session holding more than one
+// thing opens on its latest match, with buttons to choose another or see every throw.
+let match = null;
+function pickMatch() {
+  const f = report.filter, label = f.sessions.size === 1 ? [...f.sessions][0] : "";
+  const all = report.data.matches.get(label) || [], has = m => !f.player || m.players.some(p => p.key === f.player);
+  if (report.matchSession !== label) { report.matchSession = label; report.matchNo = all.length - 1; }
+  if (all[report.matchNo] && !has(all[report.matchNo])) report.matchNo = all.map(has).lastIndexOf(true);
+  const was = match;
+  match = all[report.matchNo] || null;
+  if (match !== was) {                             // a match keeps to the short version
+    if (match) report.number = null;
+    $("rp-numbers").open = !match;
+    $("rp-heat-card").open = !match || window.innerWidth >= 720;
+  }
+  const whole = report.data.throws.filter(t => t.session === label).length;
+  const choice = all.length > 1 || (all.length === 1 && all[0].throws.size < whole);
+  $("rp-match-pick").hidden = !choice;
+  if (choice) $("rp-match-pick").replaceChildren(...all.map((_, i) => [`Match ${i + 1}`, i]).concat([["All throws", -1]]).map(([text, i]) =>
+    h("button", { type: "button", "aria-pressed": String(report.matchNo === i), onclick: () => { report.matchNo = i; f.player = ""; renderReport(); } }, text)));
+  $("rp-match-card").hidden = !match && !choice;
+  $("rp-match").hidden = !match;
+  $("rp-tiles").hidden = !!match;
+}
+const SIDE_COLOURS = ["#00f0ff", "#ffb454", "#c08bff"];
+function renderMatch() {
+  if (!match) return;
+  const m = match, names = report.data.names, swatch = side => h("i", { style: { background: SIDE_COLOURS[side] } });
+  $("rp-match-title").textContent = m.winner === null ? `${matchName(m)}: not finished` : `${sideNames(m, m.winner)} won`;
+  $("rp-match-note").textContent = [m.start, m.team ? "2 v 2" : m.count === 3 ? "3 players" : "head to head",
+    plural(m.players.reduce((a, p) => a + p.n, 0), "dart")].join("  |  ") +
+    (m.voids ? `  |  ${plural(m.voids, "No Score dart")} left out of the table` : "");
+  const on = p => report.filter.player === p.key ? "on" : "";
+  const sides = Array.from({ length: m.sides }, (_, i) => i).filter(i => m.players.some(p => p.side === i));
+  const span = i => m.players.filter(p => p.side === i).length;
+  const row = (label, f) => h("tr", {}, h("th", { scope: "row" }, label), ...m.players.map(p => h("td", { className: on(p) }, f(p))));
+  $("rp-match-table").replaceChildren(
+    h("thead", {},
+      m.team ? h("tr", {}, h("th", {}), ...sides.map(i => h("th", { scope: "colgroup", colSpan: span(i) }, swatch(i), `Team ${i + 1}`))) : null,
+      h("tr", {}, h("th", {}), ...m.players.map(p => h("th", { scope: "col", className: on(p) }, m.team ? null : swatch(p.side), names[p.key])))),
+    h("tbody", {},
+      h("tr", { className: "left" }, h("th", { scope: "row" }, "Score left"), ...sides.map(i => h("td", { colSpan: span(i) }, String(m.score[i])))),
+      row("Avg dart", p => fmt.dart(p.perDart)), row("Avg visit", p => fmt.visit(p.visit)), row("Best visit", p => String(p.best)),
+      row("Accuracy", p => fmt.pct(p.accuracy)), row("Avg miss", p => fmt.cm(p.miss)),
+      row("Finishes", p => p.finish[1] ? p.finish.join("/") : "–"), row("Darts", p => String(p.n)),
+      m.players.some(p => p.busts) ? row("Busts", p => String(p.busts)) : null));
+  const keys = [...new Set(m.players.map(p => p.key))];
+  $("rp-match-who").replaceChildren(...[["Everyone", ""], ...keys.map(k => [names[k], k])].map(([text, k]) =>
+    h("button", { type: "button", "aria-pressed": String(report.filter.player === k),
+      onclick: () => { report.filter.player = k; renderReport(); } }, text)));
+}
+function drawMatch() {
+  const box = $("rp-match-worm"), W = box.clientWidth, H = 170, m = match;
+  if (!m || !W) return;
+  const lines = Array.from({ length: m.sides }, (_, side) => [m.start].concat(m.visits.filter(v => v.side === side && v.left !== undefined).map(v => v.left)));
+  const pad = { l: 34, r: 10, t: 8, b: 32 }, most = Math.max(1, ...lines.map(l => l.length - 1));
+  const X = i => pad.l + i / most * (W - pad.l - pad.r), Y = s => H - pad.b - s / m.start * (H - pad.t - pad.b);
+  const svg = svgEl("svg", { width: W, height: H, role: "img", "aria-label": "Score left after each visit" });
+  [m.start, Math.round(m.start / 2), 0].forEach(s => svg.append(
+    svgEl("line", { x1: pad.l, x2: W - pad.r, y1: Y(s), y2: Y(s), stroke: s ? "#35414a" : "#6b7d88" }),
+    svgEl("text", { x: pad.l - 6, y: Y(s) + 4, "text-anchor": "end", fill: "#97a5ac", "font-size": 10 }, s)));
+  const step = [1, 2, 5, 10, 20, 50].find(s => most / s <= 10) || 100;
+  for (let i = 0; i <= most; i += step) svg.append(svgEl("text", { x: X(i), y: H - pad.b + 14, "text-anchor": "middle", fill: "#97a5ac", "font-size": 10 }, i));
+  svg.append(svgEl("text", { x: (pad.l + W - pad.r) / 2, y: H - 3, "text-anchor": "middle", fill: "#97a5ac", "font-size": 11 }, "Visits"));
+  lines.forEach((l, side) => {
+    svg.append(svgEl("polyline", { points: l.map((s, i) => `${X(i).toFixed(1)},${Y(s).toFixed(1)}`).join(" "), fill: "none",
+      stroke: SIDE_COLOURS[side], "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+      svgEl("circle", { cx: X(l.length - 1), cy: Y(l[l.length - 1]), r: 4, fill: SIDE_COLOURS[side], stroke: "#1f272d", "stroke-width": 2 }));
+  });
+  svg.onpointermove = svg.onclick = e => {
+    const rc = svg.getBoundingClientRect(), i = Math.max(0, Math.min(most, Math.round((e.clientX - rc.left - pad.l) / (W - pad.l - pad.r) * most)));
+    showTip(e, `After ${plural(i, "visit")}: ` + lines.map((l, side) => `${sideNames(m, side)} ${l[Math.min(i, l.length - 1)]}`).join(", "));
+  };
+  svg.onpointerleave = hideTip;
+  box.replaceChildren(svg);
 }
 
 // ── REPORT: state and loading ───────────────────────────────────────────────
@@ -2161,7 +2366,7 @@ function renderFilters() {
     h("input", { type: "checkbox", checked: f.sessions.has(label), onchange: e => {
       if (e.target.checked) f.sessions.add(label); else f.sessions.delete(label);
       renderReport();
-    } }), h("span", {}, label), h("small", {}, plural(ts.length, "dart")))));
+    } }), h("span", {}, label), h("small", {}, (report.data.matches.get(label) || []).slice(-1).map(m => matchName(m) + ", ").join("") + plural(ts.length, "dart")))));
   list.scrollTop = top;
 }
 
@@ -2170,7 +2375,10 @@ let view = [];                                  // throws that match the filters
 function renderReport() {
   hideTip();
   renderFilters();
-  view = filterThrows(report.data.throws, report.filter);
+  pickMatch();
+  $("rp-player").value = report.filter.player;
+  view = filterThrows(report.data.throws, report.filter).filter(t => !match || match.throws.has(t));
+  renderMatch();
   $("rp-body").hidden = !view.length;
   $("rp-empty").hidden = !!view.length;
   if (!view.length) return;
@@ -2279,15 +2487,16 @@ function renderRuns() {
   });
 }
 const WORM = { best: "#00f0ff", latest: "#ffb454", other: "#8fa3ad", picked: "#ffffff" };
+function svgEl(tag, attrs, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
 function drawWorm() {
   const box = $("rp-worm"), W = box.clientWidth, H = Math.round(Math.min(380, Math.max(260, W * 0.6)));
   if (!W || !runs.length) return;
-  const el = (tag, attrs, text) => {
-    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
-    if (text !== undefined) e.textContent = text;
-    return e;
-  };
+  const el = svgEl;
   const pad = { l: 40, r: 12, t: 10, b: 36 }, longest = Math.max(...runs.map(r => r.darts));
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(s => longest / s <= 7) || 5000;
   const maxX = Math.max(step, Math.ceil(longest / step) * step);
@@ -2472,7 +2681,7 @@ function drawHeat(cv, list) {
 function drawReportBoards() {
   if (!report.open || !view.length) return;
   drawThrows($("rp-board"), view, report.show);
-  drawWorm();
+  drawWorm(); drawMatch();
   drawHeat($("rp-heat"), view);
   if (report.number) {
     const list = view.filter(t => t.t.key === report.number), s = averageShift(list);
